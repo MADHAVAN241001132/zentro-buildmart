@@ -10,8 +10,11 @@ import {
   Heart,
   Home,
   LayoutGrid,
+  MapPin,
   MoreHorizontal,
+  Phone,
   Ruler,
+  Search,
   ShoppingBag,
   X,
 } from 'lucide-react';
@@ -19,6 +22,7 @@ import { LanguageSwitcher } from '@/components/guest/language-switcher';
 import { ZentroLogo } from '@/components/ui/zentro-logo';
 import { translate } from '@/lib/i18n/translate';
 import type { Locale } from '@/lib/i18n/locales';
+import type { TemplateId } from '@/lib/themes/templates';
 
 export function SiteHeader({
   storeSlug,
@@ -35,6 +39,10 @@ export function SiteHeader({
   showWishlist = true,
   showTamilLanguage = true,
   showOrders = true,
+  templateId = 'royal_heritage',
+  storeCity = null,
+  storeState = null,
+  storePhone = null,
 }: {
   storeSlug: string;
   storeName: string;
@@ -50,6 +58,10 @@ export function SiteHeader({
   showWishlist?: boolean;
   showTamilLanguage?: boolean;
   showOrders?: boolean;
+  templateId?: TemplateId;
+  storeCity?: string | null;
+  storeState?: string | null;
+  storePhone?: string | null;
 }) {
   const pathname = usePathname();
   const router = useRouter();
@@ -71,9 +83,43 @@ export function SiteHeader({
 
   const moreActive = secondaryItems.some((item) => isActive(item.href));
 
+  const showTopStrip = templateId !== 'royal_heritage' && (storeCity || storeState || storePhone);
+  const showDesktopSearch = templateId === 'arctic_luxe' || templateId === 'urban_edge';
+  const navPillMode = templateId !== 'royal_heritage';
+
+  const navLinkClass = (active: boolean) => {
+    if (!navPillMode) {
+      return `hover:text-burgundy ${active ? 'font-semibold text-burgundy' : ''}`;
+    }
+    return active
+      ? 'rounded-full bg-burgundy px-3 py-1.5 font-semibold text-on-primary transition'
+      : 'rounded-full px-3 py-1.5 text-ink transition hover:bg-burgundy/10 hover:text-burgundy';
+  };
+
   return (
     <>
       <header className="sticky top-0 z-30 border-b border-line bg-cream/95 backdrop-blur">
+        {showTopStrip ? (
+          <div className="hidden border-b border-line/50 bg-sidebar-start text-[11px] text-sidebar-text md:block">
+            <div className="mx-auto flex max-w-content items-center justify-between px-6 py-1.5">
+              <div className="flex items-center gap-4">
+                {storeCity || storeState ? (
+                  <span className="inline-flex items-center gap-1">
+                    <MapPin className="h-3 w-3 text-sidebar-accent" aria-hidden />
+                    {[storeCity, storeState].filter(Boolean).join(', ')}
+                  </span>
+                ) : null}
+                {storePhone ? (
+                  <span className="inline-flex items-center gap-1">
+                    <Phone className="h-3 w-3 text-sidebar-accent" aria-hidden />
+                    {storePhone}
+                  </span>
+                ) : null}
+              </div>
+              <span className="text-sidebar-text/80">{storeName}</span>
+            </div>
+          </div>
+        ) : null}
         <div className="mx-auto flex max-w-content items-center justify-between gap-2 px-3 py-2 md:gap-4 md:px-6 md:py-3">
           <Link
             href={base}
@@ -103,27 +149,39 @@ export function SiteHeader({
             </div>
           </Link>
 
-          <nav aria-label={t('nav.home')} className="hidden items-center gap-5 text-sm font-medium text-ink md:flex">
-            <Link href={`${base}/category/all`} className={`hover:text-burgundy ${isActive(`${base}/category`) ? 'font-semibold text-burgundy' : ''}`}>
+          {showDesktopSearch ? (
+            <form action={`${base}/category/all`} method="get" className="hidden max-w-xs flex-1 items-center gap-1.5 rounded-full border border-line bg-card px-3 py-1.5 lg:flex">
+              <Search className="h-3.5 w-3.5 shrink-0 text-ink-muted" aria-hidden />
+              <input
+                type="search"
+                name="q"
+                placeholder="Search products..."
+                className="w-full bg-transparent text-xs text-ink placeholder:text-ink-muted focus:outline-none"
+              />
+            </form>
+          ) : null}
+
+          <nav aria-label={t('nav.home')} className="hidden items-center gap-3 text-sm font-medium text-ink md:flex lg:gap-4">
+            <Link href={`${base}/category/all`} className={navLinkClass(isActive(`${base}/category`))}>
               {t('nav.products')}
             </Link>
             {showTileCalculator ? (
-              <Link href={`${base}/tools/tile-calculator`} className={`hover:text-burgundy ${isActive(`${base}/tools/tile-calculator`) ? 'font-semibold text-burgundy' : ''}`}>
+              <Link href={`${base}/tools/tile-calculator`} className={navLinkClass(isActive(`${base}/tools/tile-calculator`))}>
                 {t('nav.tileCalculator')}
               </Link>
             ) : null}
             {showCompare ? (
-              <Link href={`${base}/compare`} className={`hover:text-burgundy ${isActive(`${base}/compare`) ? 'font-semibold text-burgundy' : ''}`}>
+              <Link href={`${base}/compare`} className={navLinkClass(isActive(`${base}/compare`))}>
                 {counted(t('nav.compare'), compareCount)}
               </Link>
             ) : null}
             {showVisualizer ? (
-              <Link href={`${base}/visualizer`} className={`hover:text-burgundy ${isActive(`${base}/visualizer`) ? 'font-semibold text-burgundy' : ''}`}>
+              <Link href={`${base}/visualizer`} className={navLinkClass(isActive(`${base}/visualizer`))}>
                 {t('nav.visualizer')}
               </Link>
             ) : null}
             {showProjects ? (
-              <Link href={`${base}/projects`} className={`hover:text-burgundy ${isActive(`${base}/projects`) ? 'font-semibold text-burgundy' : ''}`}>
+              <Link href={`${base}/projects`} className={navLinkClass(isActive(`${base}/projects`))}>
                 {t('nav.projects')}
               </Link>
             ) : null}
@@ -243,38 +301,42 @@ export function SiteHeader({
           <LayoutGrid className="h-5 w-5 shrink-0" aria-hidden />
           <span className="max-w-full truncate">{t('nav.products')}</span>
         </Link>
-        <Link
-          href={`${base}/compare`}
-          onClick={() => setMoreOpen(false)}
-          aria-label={counted(t('nav.compare'), compareCount)}
-          className={`relative flex min-h-[54px] flex-col items-center justify-center gap-1 px-1 py-2 hover:text-burgundy ${
-            isActive(`${base}/compare`) ? 'font-semibold text-burgundy' : ''
-          }`}
-        >
-          <GitCompareArrows className="h-5 w-5 shrink-0" aria-hidden />
-          {compareCount > 0 ? (
-            <span className="absolute right-[22%] top-1.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-gold px-1 text-[10px] font-bold text-burgundy-deep">
-              {compareCount}
-            </span>
-          ) : null}
-          <span className="max-w-full truncate">{t('nav.compare')}</span>
-        </Link>
-        <Link
-          href={`${base}/cart`}
-          onClick={() => setMoreOpen(false)}
-          aria-label={counted(t('nav.cart'), cartCount)}
-          className={`relative flex min-h-[54px] flex-col items-center justify-center gap-1 px-1 py-2 hover:text-burgundy ${
-            isActive(`${base}/cart`) ? 'font-semibold text-burgundy' : ''
-          }`}
-        >
-          <ShoppingBag className="h-5 w-5 shrink-0" aria-hidden />
-          {cartCount > 0 ? (
-            <span className="absolute right-[22%] top-1.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-burgundy px-1 text-[10px] font-semibold text-cream">
-              {cartCount}
-            </span>
-          ) : null}
-          <span className="max-w-full truncate">{t('nav.cart')}</span>
-        </Link>
+        {showCompare ? (
+          <Link
+            href={`${base}/compare`}
+            onClick={() => setMoreOpen(false)}
+            aria-label={counted(t('nav.compare'), compareCount)}
+            className={`relative flex min-h-[54px] flex-col items-center justify-center gap-1 px-1 py-2 hover:text-burgundy ${
+              isActive(`${base}/compare`) ? 'font-semibold text-burgundy' : ''
+            }`}
+          >
+            <GitCompareArrows className="h-5 w-5 shrink-0" aria-hidden />
+            {compareCount > 0 ? (
+              <span className="absolute right-[22%] top-1.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-gold px-1 text-[10px] font-bold text-on-accent">
+                {compareCount}
+              </span>
+            ) : null}
+            <span className="max-w-full truncate">{t('nav.compare')}</span>
+          </Link>
+        ) : null}
+        {showOrders ? (
+          <Link
+            href={`${base}/cart`}
+            onClick={() => setMoreOpen(false)}
+            aria-label={counted(t('nav.cart'), cartCount)}
+            className={`relative flex min-h-[54px] flex-col items-center justify-center gap-1 px-1 py-2 hover:text-burgundy ${
+              isActive(`${base}/cart`) ? 'font-semibold text-burgundy' : ''
+            }`}
+          >
+            <ShoppingBag className="h-5 w-5 shrink-0" aria-hidden />
+            {cartCount > 0 ? (
+              <span className="absolute right-[22%] top-1.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-burgundy px-1 text-[10px] font-semibold text-on-primary">
+                {cartCount}
+              </span>
+            ) : null}
+            <span className="max-w-full truncate">{t('nav.cart')}</span>
+          </Link>
+        ) : null}
         <button
           type="button"
           onClick={() => setMoreOpen((v) => !v)}

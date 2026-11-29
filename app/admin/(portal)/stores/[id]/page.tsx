@@ -10,8 +10,18 @@ import { StoreBrandingManager } from '@/components/admin/store-branding-manager'
 import { StoreSubscriptionManager, type PlanCandidate } from '@/components/admin/store-subscription-manager';
 import { StoreAddonsManager } from '@/components/admin/store-addons-manager';
 import { getPlanExtendedConfig, getStoreEntitlementSnapshot, listStoreSubscriptionHistory } from '@/lib/services/addons-and-limits';
+import { getStoreAppearance, getStoreAppearanceHistory, listGlobalTemplates } from '@/lib/services/storefront-appearance';
 import { istDate } from '@/lib/entitlements/rules';
 import { StoreForm } from '../store-form';
+import { StorefrontStudioEditor } from '@/components/studio/storefront-studio-editor';
+import {
+  adminDiscardStoreAppearanceDraftAction,
+  adminPublishStoreAppearanceAction,
+  adminResetStoreAppearanceAction,
+  adminRestoreStoreAppearanceVersionAction,
+  adminSaveStoreAppearanceDraftAction,
+  adminToggleOwnerCustomizationAction,
+} from './appearance-actions';
 
 export const dynamic = 'force-dynamic';
 
@@ -30,13 +40,16 @@ export default async function StoreDetailPage({
   const { data: store } = await supabase.from('stores').select('*').eq('id', id).maybeSingle();
   if (!store) notFound();
 
-  const [{ data: owners }, { data: qr }, { data: settings }, { data: planRows }, snapshot, history] = await Promise.all([
+  const [{ data: owners }, { data: qr }, { data: settings }, { data: planRows }, snapshot, history, appearance, templates, appearanceHistory] = await Promise.all([
     supabase.from('store_owners').select('profile_id, role, is_active, profiles(full_name, phone)').eq('store_id', id),
     supabase.from('qr_codes').select('id, public_url, is_active').eq('store_id', id).eq('target_type', 'showroom'),
     supabase.from('store_settings').select('opening_hours').eq('store_id', id).maybeSingle(),
     supabase.from('subscription_plans').select('id, code, name, billing_interval, price_paise, max_products, products_unlimited, max_users, users_unlimited, features').eq('is_active', true).order('price_paise'),
     getStoreEntitlementSnapshot(id),
     listStoreSubscriptionHistory(id),
+    getStoreAppearance(id),
+    listGlobalTemplates(),
+    getStoreAppearanceHistory(id),
   ]);
 
   const plans: PlanCandidate[] = await Promise.all(
@@ -133,6 +146,26 @@ export default async function StoreDetailPage({
           currentTagline={tagline}
           currentDescription={(store.business_description as string | null) ?? ''}
           action={updateStoreBrandingAction.bind(null, id)}
+        />
+      </section>
+
+      <section id="storefront-appearance" className="grid gap-3">
+        <h2 className="font-display text-2xl text-burgundy">Storefront Appearance</h2>
+        <StorefrontStudioEditor
+          mode="admin"
+          storeId={id}
+          storeSlug={store.slug as string}
+          storeName={store.name as string}
+          storeLogoUrl={(store.logo_url as string | null) ?? null}
+          initialAppearance={appearance}
+          templates={templates}
+          history={appearanceHistory}
+          onSaveDraft={adminSaveStoreAppearanceDraftAction.bind(null, id)}
+          onPublish={adminPublishStoreAppearanceAction.bind(null, id)}
+          onDiscard={adminDiscardStoreAppearanceDraftAction.bind(null, id)}
+          onRestoreVersion={adminRestoreStoreAppearanceVersionAction.bind(null, id)}
+          onResetDefault={adminResetStoreAppearanceAction.bind(null, id)}
+          onToggleOwnerAllowed={adminToggleOwnerCustomizationAction.bind(null, id)}
         />
       </section>
 

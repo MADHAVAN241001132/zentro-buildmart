@@ -124,7 +124,7 @@ export function PortalShell({
       {navGroups.map((group, idx) => (
         <div key={group.heading ?? idx} className="flex flex-col gap-1">
           {group.heading ? (
-            <p className="px-3 pb-1 text-[11px] font-semibold uppercase tracking-[0.18em] text-gold/80">{group.heading}</p>
+            <p className="px-3 pb-1 text-[11px] font-semibold uppercase tracking-[0.18em] text-sidebar-accent/85">{group.heading}</p>
           ) : null}
           {group.items.map((item) => {
             const active = isActive(item.href);
@@ -134,10 +134,10 @@ export function PortalShell({
                 href={item.href}
                 onClick={onSelect}
                 aria-current={active ? 'page' : undefined}
-                className={`rounded-control px-3 py-2 text-sm transition focus-visible:outline focus-visible:outline-2 focus-visible:outline-gold ${
+                className={`rounded-control px-3 py-2 text-sm transition focus-visible:outline focus-visible:outline-2 focus-visible:outline-sidebar-accent ${
                   active
-                    ? 'bg-cream/15 font-semibold text-gold'
-                    : 'text-cream/85 hover:bg-white/10 hover:text-cream'
+                    ? 'bg-white/15 font-semibold text-sidebar-accent'
+                    : 'text-sidebar-text/85 hover:bg-white/10 hover:text-sidebar-text'
                 }`}
               >
                 {item.label}
@@ -152,12 +152,12 @@ export function PortalShell({
   return (
     <div className={`min-h-screen overflow-x-clip bg-cream lg:grid ${sidebarWidthClass}`}>
       {/* Desktop Sidebar */}
-      <aside className="hidden border-r border-line bg-gradient-to-b from-burgundy-deep to-burgundy text-cream lg:sticky lg:top-0 lg:flex lg:h-screen lg:flex-col lg:overflow-y-auto">
-        <Link href={portalBase} onClick={() => router.refresh()} className="flex items-center gap-3 border-b border-cream/15 px-5 py-5 transition-colors hover:bg-white/5">
+      <aside className="hidden border-r border-line bg-gradient-to-b from-sidebar-start to-sidebar-end text-sidebar-text lg:sticky lg:top-0 lg:flex lg:h-screen lg:flex-col lg:overflow-y-auto">
+        <Link href={portalBase} onClick={() => router.refresh()} className="flex items-center gap-3 border-b border-white/15 px-5 py-5 transition-colors hover:bg-white/5">
           <ZentroLogo size={36} className="rounded-lg" />
           <div className="min-w-0">
-            <p className="truncate font-display text-lg text-gold">{portalTitle}</p>
-            {portalSubtitle ? <p className="truncate text-xs text-cream/75">{portalSubtitle}</p> : null}
+            <p className="truncate font-display text-lg text-sidebar-accent">{portalTitle}</p>
+            {portalSubtitle ? <p className="truncate text-xs text-sidebar-text/75">{portalSubtitle}</p> : null}
           </div>
         </Link>
         <nav aria-label={portalTitle} className="flex-1 overflow-y-auto px-3 py-4">
@@ -167,21 +167,21 @@ export function PortalShell({
 
       <div className="flex min-w-0 flex-col">
         {/* Compact Top Bar (Mobile hamburger + logo + account menu; Desktop top-right account menu) */}
-        <header className="sticky top-0 z-30 flex items-center justify-between gap-3 border-b border-line bg-burgundy-deep px-3 py-2.5 text-cream shadow-xs lg:bg-card lg:px-8 lg:py-3 lg:text-ink">
+        <header className="sticky top-0 z-30 flex items-center justify-between gap-3 border-b border-line bg-sidebar-start px-3 py-2.5 text-sidebar-text shadow-xs lg:bg-card lg:px-8 lg:py-3 lg:text-ink">
           <div className="flex min-w-0 items-center gap-2.5 lg:hidden">
             <button
               type="button"
               onClick={() => setDrawerOpen(true)}
               aria-label="Open navigation menu"
-              className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-control text-cream hover:bg-white/10"
+              className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-control text-sidebar-text hover:bg-white/10"
             >
               <Menu className="h-5 w-5" />
             </button>
             <Link href={portalBase} onClick={() => router.refresh()} className="flex min-w-0 items-center gap-2.5">
               <ZentroLogo size={32} className="rounded-md" />
               <div className="min-w-0">
-                <p className="break-words font-display text-sm leading-tight text-gold sm:text-base">{portalTitle}</p>
-                {portalSubtitle ? <p className="break-words text-[11px] leading-tight text-cream/75">{portalSubtitle}</p> : null}
+                <p className="break-words font-display text-sm leading-tight text-sidebar-accent sm:text-base">{portalTitle}</p>
+                {portalSubtitle ? <p className="break-words text-[11px] leading-tight text-sidebar-text/75">{portalSubtitle}</p> : null}
               </div>
             </Link>
           </div>
@@ -215,20 +215,20 @@ export function PortalShell({
               onClick={() => setDrawerOpen(false)}
               className="absolute inset-0 bg-black/50 backdrop-blur-[1px]"
             />
-            <div className="relative flex h-full w-72 max-w-[85vw] flex-col bg-gradient-to-b from-burgundy-deep to-burgundy text-cream shadow-2xl">
-              <div className="flex items-center justify-between gap-2 border-b border-cream/15 px-4 py-4">
+            <div className="relative flex h-full w-72 max-w-[85vw] flex-col bg-gradient-to-b from-sidebar-start to-sidebar-end text-sidebar-text shadow-2xl">
+              <div className="flex items-center justify-between gap-2 border-b border-white/15 px-4 py-4">
                 <div className="flex min-w-0 items-center gap-2.5">
                   <ZentroLogo size={32} className="rounded-md" />
                   <div className="min-w-0">
-                    <p className="truncate font-display text-base text-gold">{portalTitle}</p>
-                    {portalSubtitle ? <p className="truncate text-xs text-cream/75">{portalSubtitle}</p> : null}
+                    <p className="truncate font-display text-base text-sidebar-accent">{portalTitle}</p>
+                    {portalSubtitle ? <p className="truncate text-xs text-sidebar-text/75">{portalSubtitle}</p> : null}
                   </div>
                 </div>
                 <button
                   type="button"
                   onClick={() => setDrawerOpen(false)}
                   aria-label="Close navigation menu"
-                  className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-control text-cream hover:bg-white/10"
+                  className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-control text-sidebar-text hover:bg-white/10"
                 >
                   <X className="h-5 w-5" />
                 </button>

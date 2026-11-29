@@ -3,15 +3,18 @@ import { PlatformSettingsDashboard } from '@/components/admin/platform-settings-
 import { AdminSettingsTabs } from '@/components/admin/settings-tabs';
 import { createSupabaseServerClient } from '@/lib/supabase/server';
 import { getCmsAdminState } from '@/lib/services/cms';
+import { countStoresPerTemplate, listGlobalTemplates } from '@/lib/services/storefront-appearance';
 import { SettingForm } from './setting-form';
 
 export const dynamic = 'force-dynamic';
 
 export default async function SettingsPage() {
   const supabase = await createSupabaseServerClient();
-  const [{ data: rows }, cmsState] = await Promise.all([
+  const [{ data: rows }, cmsState, templates, storeCounts] = await Promise.all([
     supabase.from('platform_settings').select('key, value, updated_at').order('key'),
     getCmsAdminState(),
+    listGlobalTemplates(),
+    countStoresPerTemplate(),
   ]);
 
   const initial: Record<string, Record<string, unknown>> = {};
@@ -27,10 +30,12 @@ export default async function SettingsPage() {
       <PageHeader
         eyebrow="Platform"
         title="Platform Settings"
-        description="Manage Platform Branding, full Landing Page CMS (with draft, preview, publish & version restore), and system policies."
+        description="Manage Platform Branding, full Landing Page CMS, Storefront Templates library, and system policies."
       />
       <AdminSettingsTabs
         cmsState={cmsState}
+        templates={templates}
+        storeCounts={storeCounts}
         systemSettingsSlot={
           <PlatformSettingsDashboard initial={initial} rawRows={rawRows} advancedSlot={<SettingForm />} />
         }

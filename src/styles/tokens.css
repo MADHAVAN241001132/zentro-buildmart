@@ -27,8 +27,10 @@
   --stitch-on-surface-variant: #554244;
 
   /* Typography */
-  --zb-font-display: "Playfair Display", Georgia, serif;
-  --zb-font-ui: "Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-display: var(--font-playfair, "Playfair Display"), Georgia, serif;
+  --font-ui: var(--font-inter, "Inter"), system-ui, -apple-system, "Segoe UI", sans-serif;
+  --zb-font-display: var(--font-display);
+  --zb-font-ui: var(--font-ui);
 
   /* Radius */
   --zb-radius-control: 0.5rem;  /* buttons, inputs, dropdowns */

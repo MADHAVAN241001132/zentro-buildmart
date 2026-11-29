@@ -1,5 +1,17 @@
 import type { Metadata, Viewport } from 'next';
-import { Inter, Noto_Sans_Tamil, Playfair_Display } from 'next/font/google';
+import {
+  Cinzel,
+  Cormorant_Garamond,
+  DM_Sans,
+  DM_Serif_Display,
+  Inter,
+  Jost,
+  Lora,
+  Manrope,
+  Noto_Sans_Tamil,
+  Playfair_Display,
+  Space_Grotesk,
+} from 'next/font/google';
 import type { ReactNode } from 'react';
 import { currentLocale } from '@/lib/i18n/server';
 import { htmlLang } from '@/lib/i18n/locales';
@@ -7,8 +19,16 @@ import { LocaleProvider } from '@/components/i18n/locale-provider';
 import { PwaShell } from '@/components/pwa/pwa-shell';
 import './globals.css';
 
-const display = Playfair_Display({ subsets: ['latin'], variable: '--font-display', display: 'swap' });
-const ui = Inter({ subsets: ['latin'], variable: '--font-ui', display: 'swap' });
+const playfair = Playfair_Display({ subsets: ['latin'], variable: '--font-playfair', display: 'swap' });
+const inter = Inter({ subsets: ['latin'], variable: '--font-inter', display: 'swap' });
+const manrope = Manrope({ subsets: ['latin'], variable: '--font-manrope', display: 'swap' });
+const cormorant = Cormorant_Garamond({ subsets: ['latin'], weight: ['400', '600', '700'], variable: '--font-cormorant', display: 'swap' });
+const dmSerif = DM_Serif_Display({ subsets: ['latin'], weight: ['400'], variable: '--font-dm-serif', display: 'swap' });
+const dmSans = DM_Sans({ subsets: ['latin'], variable: '--font-dm-sans', display: 'swap' });
+const spaceGrotesk = Space_Grotesk({ subsets: ['latin'], variable: '--font-space-grotesk', display: 'swap' });
+const lora = Lora({ subsets: ['latin'], variable: '--font-lora', display: 'swap' });
+const cinzel = Cinzel({ subsets: ['latin'], variable: '--font-cinzel', display: 'swap' });
+const jost = Jost({ subsets: ['latin'], variable: '--font-jost', display: 'swap' });
 // Noto Sans Tamil is under the SIL Open Font License, which permits embedding and redistribution.
 const tamil = Noto_Sans_Tamil({ subsets: ['tamil'], variable: '--font-tamil', display: 'swap' });
 
@@ -42,8 +62,22 @@ export const viewport: Viewport = {
  */
 export default async function RootLayout({ children }: { children: ReactNode }) {
   const locale = await currentLocale();
+  const fontVars = [
+    playfair.variable,
+    inter.variable,
+    manrope.variable,
+    cormorant.variable,
+    dmSerif.variable,
+    dmSans.variable,
+    spaceGrotesk.variable,
+    lora.variable,
+    cinzel.variable,
+    jost.variable,
+    tamil.variable,
+  ].join(' ');
+
   return (
-    <html lang={htmlLang(locale)} className={`${display.variable} ${ui.variable} ${tamil.variable}`}>
+    <html lang={htmlLang(locale)} className={fontVars}>
       <body className="min-h-screen bg-cream font-sans text-ink antialiased">
         <LocaleProvider locale={locale}>
           {children}

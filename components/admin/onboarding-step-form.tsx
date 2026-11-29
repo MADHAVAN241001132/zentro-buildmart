@@ -19,6 +19,7 @@ import {
   Check,
 } from 'lucide-react';
 import { activateOnboardingAction, saveOnboardingStepAction, type OnboardingState } from '@/app/admin/(portal)/onboarding/actions';
+import { OnboardingAppearancePicker } from '@/components/admin/onboarding-appearance-picker';
 import { STEP_TITLES } from '@/lib/onboarding/rules';
 import { FEATURE_KEYS } from '@/lib/validation/admin';
 
@@ -333,6 +334,14 @@ export function OnboardingStepForm({ onboardingId, step, draft, plans, storeSlug
                   <p className="text-xs font-semibold text-ink-muted uppercase tracking-wider">Store QR Code</p>
                   <p className="font-medium text-success mt-1">✓ Ready for generation</p>
                   <p className="text-xs font-mono text-ink-muted">/store/{effectiveSlug}</p>
+                </div>
+
+                <div className="rounded-control border border-line bg-cream/40 p-3">
+                  <p className="text-xs font-semibold text-ink-muted uppercase tracking-wider">Storefront Appearance</p>
+                  <p className="font-semibold text-ink mt-1">{String((draft.branding as Record<string, unknown> | undefined)?.templateId ?? 'royal_heritage')}</p>
+                  <p className="text-xs text-ink-muted">
+                    Scope: {(draft.branding as Record<string, unknown> | undefined)?.themeScope === 'guest_and_dashboards' ? 'Storefront + Dashboards' : 'Guest Storefront Only'}
+                  </p>
                 </div>
               </div>
             </section>
@@ -693,6 +702,13 @@ export function OnboardingStepForm({ onboardingId, step, draft, plans, storeSlug
           <p className="sm:col-span-2 text-xs text-ink-muted">
             Uploaded branding files will be securely persisted in the store media storage bucket. You can also upload or update logos and banners anytime from the Owner Settings page.
           </p>
+
+          <OnboardingAppearancePicker
+            defaultTemplateId={value(draft, 'branding', 'templateId')}
+            defaultPaletteId={value(draft, 'branding', 'paletteId')}
+            defaultScope={value(draft, 'branding', 'themeScope')}
+            storeName={value(draft, 'info', 'name')}
+          />
         </div>
       ) : null}
 

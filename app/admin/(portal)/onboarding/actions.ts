@@ -115,7 +115,13 @@ export async function saveOnboardingStepAction(onboardingId: string, step: numbe
       break;
     }
     case 4:
-      result = await saveBranding(onb, admin.userId, { logo: file(fd, 'logo'), banner: file(fd, 'banner') });
+      result = await saveBranding(onb, admin.userId, {
+        logo: file(fd, 'logo'),
+        banner: file(fd, 'banner'),
+        templateId: text(fd, 'templateId'),
+        paletteId: text(fd, 'paletteId'),
+        themeScope: text(fd, 'themeScope'),
+      });
       break;
     case 5: {
       const parsed = subscriptionStepSchema.safeParse({

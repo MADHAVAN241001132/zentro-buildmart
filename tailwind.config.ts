@@ -1,17 +1,32 @@
 import type { Config } from 'tailwindcss';
 
-// Brand palette from the project specification. Stitch surface tokens are kept as "stitch-*".
+// Brand palette with CSS-variable RGB triplets so multi-tenant themes scope cleanly while
+// defaulting to Royal Heritage (Burgundy #6A0D2A, Cream #FFF4E6, Champagne Gold #C9A45C).
 const config: Config = {
   content: ['./app/**/*.{ts,tsx}', './components/**/*.{ts,tsx}'],
   theme: {
     extend: {
       colors: {
-        burgundy: { DEFAULT: '#6A0D2A', deep: '#45081C' },
-        cream: '#FFF4E6',
-        gold: '#C9A45C',
-        card: '#FFFAF4',
-        line: '#E6D5C3',
-        ink: { DEFAULT: '#3B2529', muted: '#806C65' },
+        burgundy: {
+          DEFAULT: 'rgb(var(--zb-primary-rgb, 106 13 42) / <alpha-value>)',
+          deep: 'rgb(var(--zb-primary-deep-rgb, 69 8 28) / <alpha-value>)',
+        },
+        cream: 'rgb(var(--zb-bg-rgb, 255 244 230) / <alpha-value>)',
+        gold: 'rgb(var(--zb-accent-rgb, 201 164 92) / <alpha-value>)',
+        card: 'rgb(var(--zb-card-rgb, 255 250 244) / <alpha-value>)',
+        line: 'rgb(var(--zb-border-rgb, 230 213 195) / <alpha-value>)',
+        ink: {
+          DEFAULT: 'rgb(var(--zb-text-rgb, 59 37 41) / <alpha-value>)',
+          muted: 'rgb(var(--zb-text-muted-rgb, 128 108 101) / <alpha-value>)',
+        },
+        'on-primary': 'rgb(var(--zb-on-primary-rgb, 255 244 230) / <alpha-value>)',
+        'on-accent': 'rgb(var(--zb-on-accent-rgb, 69 8 28) / <alpha-value>)',
+        sidebar: {
+          start: 'rgb(var(--zb-sidebar-start-rgb, 69 8 28) / <alpha-value>)',
+          end: 'rgb(var(--zb-sidebar-end-rgb, 106 13 42) / <alpha-value>)',
+          text: 'rgb(var(--zb-sidebar-text-rgb, 255 244 230) / <alpha-value>)',
+          accent: 'rgb(var(--zb-sidebar-accent-rgb, 201 164 92) / <alpha-value>)',
+        },
         success: '#287D50',
         warning: '#B7791F',
         danger: '#B42318',

@@ -4,19 +4,33 @@ import { createSupabaseServerClient } from '@/lib/supabase/server';
 import { formatINR } from '@/lib/money';
 import { SettingsForm } from './settings-form';
 import { StoreBrandingManager } from '@/components/admin/store-branding-manager';
+import { StorefrontStudioEditor } from '@/components/studio/storefront-studio-editor';
+import { getStoreAppearance, getStoreAppearanceHistory, listGlobalTemplates } from '@/lib/services/storefront-appearance';
 import { updateOwnerBrandingAction } from './actions';
+import {
+  ownerDiscardAppearanceDraftAction,
+  ownerPublishAppearanceAction,
+  ownerResetAppearanceAction,
+  ownerRestoreAppearanceVersionAction,
+  ownerSaveAppearanceDraftAction,
+} from './appearance-actions';
 
 export const dynamic = 'force-dynamic';
 
 export default async function SettingsPage() {
   const owner = await requireOwnerPermission('store_settings');
   const supabase = await createSupabaseServerClient();
-  const { data: s } = await supabase.from('store_settings').select('*').eq('store_id', owner.storeId).maybeSingle();
-  const { data: store } = await supabase
-    .from('stores')
-    .select('name, city, state, phone, gstin, address_line, pincode, logo_url, banner_url, legal_name, business_category, business_description, billing_address, gst_registration, prices_include_gst')
-    .eq('id', owner.storeId)
-    .maybeSingle();
+  const [{ data: s }, { data: store }, appearance, templates, appearanceHistory] = await Promise.all([
+    supabase.from('store_settings').select('*').eq('store_id', owner.storeId).maybeSingle(),
+    supabase
+      .from('stores')
+      .select('name, city, state, phone, gstin, address_line, pincode, logo_url, banner_url, legal_name, business_category, business_description, billing_address, gst_registration, prices_include_gst')
+      .eq('id', owner.storeId)
+      .maybeSingle(),
+    getStoreAppearance(owner.storeId),
+    listGlobalTemplates(),
+    getStoreAppearanceHistory(owner.storeId),
+  ]);
   if (!s || !store) return <p className="text-ink">Settings are not available for this store.</p>;
 
   return (
@@ -49,6 +63,27 @@ export default async function SettingsPage() {
           currentDescription={(store.business_description as string | null) ?? ''}
           action={updateOwnerBrandingAction}
           isOwner
+        />
+      </section>
+      <section id="storefront-studio" className="grid gap-4">
+        <div>
+          <h2 className="font-display text-xl text-burgundy">Storefront Appearance (ZENTRO Storefront Studio)</h2>
+          <p className="text-xs text-ink-muted">Customize your Guest Storefront template, color palette, and optional dashboard theme.</p>
+        </div>
+        <StorefrontStudioEditor
+          mode="owner"
+          storeId={owner.storeId}
+          storeSlug={owner.storeSlug}
+          storeName={store.name as string}
+          storeLogoUrl={(store.logo_url as string | null) ?? null}
+          initialAppearance={appearance}
+          templates={templates}
+          history={appearanceHistory}
+          onSaveDraft={ownerSaveAppearanceDraftAction}
+          onPublish={ownerPublishAppearanceAction}
+          onDiscard={ownerDiscardAppearanceDraftAction}
+          onRestoreVersion={ownerRestoreAppearanceVersionAction}
+          onResetDefault={ownerResetAppearanceAction}
         />
       </section>
       <SettingsForm

@@ -3,16 +3,35 @@ import { formatINR } from '@/lib/money';
 import { currentLocale } from '@/lib/i18n/server';
 import { createTranslator } from '@/lib/i18n/translate';
 import type { ProductSummary } from '@/lib/services/storefront';
+import type { TemplateId } from '@/lib/themes/templates';
 import { ProductImage } from './product-image';
 import { AddToCartForm } from './add-to-cart-form';
 import { ListToggle } from './list-toggle';
 
-export async function ProductCard({ storeSlug, product }: { storeSlug: string; product: ProductSummary }) {
+export async function ProductCard({
+  storeSlug,
+  product,
+  templateId = 'royal_heritage',
+}: {
+  storeSlug: string;
+  product: ProductSummary;
+  templateId?: TemplateId;
+}) {
   const t = createTranslator(await currentLocale());
   const price = product.defaultVariant;
   const href = `/store/${storeSlug}/product/${product.slug}`;
+  const cardRadius =
+    templateId === 'amethyst_royale' || templateId === 'coastal_atelier' || templateId === 'terracotta_studio'
+      ? 'rounded-2xl'
+      : 'rounded-card';
+  const cardBorder =
+    templateId === 'obsidian_prestige'
+      ? 'border-gold/30 hover:border-gold'
+      : templateId === 'urban_edge'
+        ? 'border-line hover:border-burgundy'
+        : 'border-line';
   return (
-    <article className="flex flex-col overflow-hidden rounded-card border border-line bg-card shadow-rest transition hover:shadow-hover">
+    <article className={`flex flex-col overflow-hidden border bg-card shadow-rest transition hover:shadow-hover ${cardRadius} ${cardBorder}`}>
       <div className="relative">
         <Link href={href} tabIndex={-1} aria-hidden>
           <ProductImage src={product.imageUrl} alt={product.name} category={product.categoryName} />

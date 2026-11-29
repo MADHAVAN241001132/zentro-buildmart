@@ -4,6 +4,8 @@ import { signOutAction } from '@/app/owner/login/actions';
 import { getOwnerContext, loadMyStorePermissions } from '@/lib/services/owner';
 import { getStoreEnabledFeatures, type FeatureKey } from '@/lib/services/entitlements';
 import { loadCurrentUserProfile } from '@/lib/services/profile';
+import { getStoreAppearance, listGlobalTemplates } from '@/lib/services/storefront-appearance';
+import { buildThemeCssVars, resolveThemeTokens } from '@/lib/themes/templates';
 import type { PermissionKey } from '@/lib/authz/permissions';
 import { OwnerStatusBar } from '@/components/owner/owner-status-bar';
 import { PortalShell } from '@/components/portal/portal-shell';
@@ -65,10 +67,12 @@ const NAV_GROUPS: NavGroup[] = [
 export default async function OwnerLayout({ children }: { children: ReactNode }) {
   const context = await getOwnerContext();
   if (!context) redirect('/owner/login');
-  const [permissionsList, enabledFeatures, profile] = await Promise.all([
+  const [permissionsList, enabledFeatures, profile, appearance, templates] = await Promise.all([
     loadMyStorePermissions(context.storeId),
     getStoreEnabledFeatures(context.storeId),
     loadCurrentUserProfile(),
+    getStoreAppearance(context.storeId),
+    listGlobalTemplates(),
   ]);
   const held = new Set(permissionsList);
   const visibleGroups = NAV_GROUPS.map((group) => ({
@@ -78,22 +82,29 @@ export default async function OwnerLayout({ children }: { children: ReactNode })
       .map((item) => ({ href: item.href, label: item.label })),
   })).filter((group) => group.items.length > 0);
 
+  const dashboardThemeVars =
+    appearance.scope === 'guest_and_dashboards'
+      ? buildThemeCssVars(resolveThemeTokens(appearance, templates))
+      : undefined;
+
   return (
-    <PortalShell
-      portalTitle="ZENTRO"
-      portalSubtitle={context.storeName}
-      navGroups={visibleGroups}
-      userName={profile?.fullName || context.storeName}
-      userEmail={context.email ?? profile?.email ?? ''}
-      avatarUrl={profile?.avatarUrl ?? null}
-      profileHref="/owner/profile"
-      settingsHref={held.has('store_settings') ? '/owner/settings' : null}
-      signOutAction={signOutAction}
-    >
-      <div className="mb-4">
-        <OwnerStatusBar />
-      </div>
-      {children}
-    </PortalShell>
+    <div style={dashboardThemeVars} className="min-h-screen bg-cream text-ink font-sans">
+      <PortalShell
+        portalTitle="ZENTRO"
+        portalSubtitle={context.storeName}
+        navGroups={visibleGroups}
+        userName={profile?.fullName || context.storeName}
+        userEmail={context.email ?? profile?.email ?? ''}
+        avatarUrl={profile?.avatarUrl ?? null}
+        profileHref="/owner/profile"
+        settingsHref={held.has('store_settings') ? '/owner/settings' : null}
+        signOutAction={signOutAction}
+      >
+        <div className="mb-4">
+          <OwnerStatusBar />
+        </div>
+        {children}
+      </PortalShell>
+    </div>
   );
 }

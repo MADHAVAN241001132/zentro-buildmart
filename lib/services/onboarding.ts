@@ -1,6 +1,8 @@
 import { recordAdminAudit } from '@/lib/services/audit';
 import { createOwnerAccount } from '@/lib/services/owner-accounts';
 import { setMediaImage } from '@/lib/services/media';
+import { publishStoreAppearance } from '@/lib/services/storefront-appearance';
+import { isTemplateId, type TemplateId, type ThemeScope } from '@/lib/themes/templates';
 import { activationIssues, subscriptionCovers, type ActivationState } from '@/lib/onboarding/rules';
 import type { GstRegistrationValue as GstRegistration } from '@/lib/onboarding/legal-rules';
 import { targetUrl } from '@/lib/qr';
@@ -406,11 +408,17 @@ export async function saveTax(
 export async function saveBranding(
   onb: OnboardingDraft,
   adminId: string,
-  files: { logo?: File | null; banner?: File | null },
+  files: {
+    logo?: File | null;
+    banner?: File | null;
+    templateId?: string;
+    paletteId?: string;
+    themeScope?: string;
+  },
 ): Promise<OnboardingResult> {
   if (onb.status === 'completed') return fail('This store is already activated.');
   if (!onb.storeId) return fail('Save store information (step 1) first.');
-  const applied: Record<string, boolean> = {};
+  const applied: Record<string, unknown> = {};
   for (const target of ['logo', 'banner'] as const) {
     const file = files[target];
     if (!file || file.size === 0) continue;
@@ -418,12 +426,28 @@ export async function saveBranding(
     if (!result.ok) return fail(result.error);
     applied[target] = true;
   }
-  const previous = (onb.stepData.branding as Record<string, boolean> | undefined) ?? {};
+  const tplId: TemplateId = isTemplateId(files.templateId) ? files.templateId : 'royal_heritage';
+  const paletteId = files.paletteId?.trim() || tplId;
+  const scope: ThemeScope = files.themeScope === 'guest_and_dashboards' ? 'guest_and_dashboards' : 'guest_only';
+
+  applied.templateId = tplId;
+  applied.paletteId = paletteId;
+  applied.themeScope = scope;
+
+  await publishStoreAppearance(
+    onb.storeId,
+    { templateId: tplId, paletteId, scope },
+    adminId,
+    null,
+    { isAdmin: true },
+  );
+
+  const previous = (onb.stepData.branding as Record<string, unknown> | undefined) ?? {};
   const branding = { ...previous, ...applied };
   if (!(await saveDraft(onb, { stepData: { ...onb.stepData, branding }, currentStep: advance(onb.currentStep, 5) }))) {
     return fail('Could not save the draft');
   }
-  return done('Branding saved.');
+  return done('Branding and storefront appearance saved.');
 }
 
 /** Step 5. Creates the subscription once. A retry reuses it instead of adding a second one. */

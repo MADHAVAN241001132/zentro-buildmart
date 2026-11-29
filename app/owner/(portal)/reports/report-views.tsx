@@ -8,7 +8,7 @@ export const rs = (paise: number) => `Rs. ${paiseToRupeeText(paise)}`;
 
 export function Card({ label, value, note }: { label: string; value: string; note?: string }) {
   return (
-    <div className="grid gap-1 rounded-card border border-line bg-white p-4">
+    <div className="grid gap-1 rounded-card border border-line bg-card p-4">
       <span className="text-xs uppercase tracking-wide text-ink-muted">{label}</span>
       <span className="font-display text-2xl text-burgundy">{value}</span>
       {note ? <span className="text-xs text-ink-muted">{note}</span> : null}
@@ -18,19 +18,19 @@ export function Card({ label, value, note }: { label: string; value: string; not
 
 export function TrendChart({ points, label }: { points: TrendPoint[]; label: string }) {
   if (points.length === 0) {
-    return <p className="rounded-card border border-line bg-white p-6 text-sm text-ink-muted">No sales in this period, so there is no trend to chart.</p>;
+    return <p className="rounded-card border border-line bg-card p-6 text-sm text-ink-muted">No sales in this period, so there is no trend to chart.</p>;
   }
   const values = points.map((p) => p.taxablePaise);
   const W = 640;
   const H = 220;
   const { points: pts, max } = linePoints(values, W, H, 16);
   return (
-    <figure className="grid gap-2 rounded-card border border-line bg-white p-4">
+    <figure className="grid gap-2 rounded-card border border-line bg-card p-4">
       <figcaption className="text-sm font-semibold text-burgundy">{label}</figcaption>
       <svg viewBox={`0 0 ${W} ${H}`} role="img" aria-label={`${label}, peak ${rs(max)}`} className="h-auto w-full">
-        <path d={linePath(pts)} fill="none" stroke="#6A0D2A" strokeWidth={2.5} />
+        <path d={linePath(pts)} fill="none" stroke="var(--zb-burgundy, #6A0D2A)" strokeWidth={2.5} />
         {pts.map((p, i) => (
-          <circle key={points[i]!.bucketStart} cx={p.x} cy={p.y} r={3} fill="#C9A45C">
+          <circle key={points[i]!.bucketStart} cx={p.x} cy={p.y} r={3} fill="var(--zb-gold, #C9A45C)">
             <title>{`${points[i]!.bucketStart}: ${rs(values[i]!)}`}</title>
           </circle>
         ))}
@@ -47,24 +47,24 @@ export function TrendChart({ points, label }: { points: TrendPoint[]; label: str
 export function ChannelBars({ online, pos }: { online: number; pos: number }) {
   const [a, b] = barHeights([online, pos], 120);
   return (
-    <figure className="grid gap-2 rounded-card border border-line bg-white p-4">
+    <figure className="grid gap-2 rounded-card border border-line bg-card p-4">
       <figcaption className="text-sm font-semibold text-burgundy">Guest online and point of sale</figcaption>
       <svg viewBox="0 0 300 150" role="img" aria-label="Sales by channel" className="h-auto w-full max-w-md">
-        <rect x={60} y={130 - (a ?? 0)} width={70} height={a ?? 0} fill="#6A0D2A" />
-        <rect x={180} y={130 - (b ?? 0)} width={70} height={b ?? 0} fill="#C9A45C" />
-        <text x={95} y={146} fontSize={11} textAnchor="middle" fill="#2A2222">Online</text>
-        <text x={215} y={146} fontSize={11} textAnchor="middle" fill="#2A2222">POS</text>
+        <rect x={60} y={130 - (a ?? 0)} width={70} height={a ?? 0} fill="var(--zb-burgundy, #6A0D2A)" />
+        <rect x={180} y={130 - (b ?? 0)} width={70} height={b ?? 0} fill="var(--zb-gold, #C9A45C)" />
+        <text x={95} y={146} fontSize={11} textAnchor="middle" fill="var(--zb-text, #2A2222)">Online</text>
+        <text x={215} y={146} fontSize={11} textAnchor="middle" fill="var(--zb-text, #2A2222)">POS</text>
       </svg>
     </figure>
   );
 }
 
-const DONUT_COLOURS = ['#6A0D2A', '#C9A45C', '#8C5A6A'];
+const DONUT_COLOURS = ['var(--zb-burgundy, #6A0D2A)', 'var(--zb-gold, #C9A45C)', 'var(--zb-text-muted, #8C5A6A)'];
 
 export function PaymentDonut({ parts }: { parts: { label: string; value: number }[] }) {
   const slices = donutSlices(parts, 90, 90, 80, 45);
   return (
-    <figure className="grid gap-2 rounded-card border border-line bg-white p-4">
+    <figure className="grid gap-2 rounded-card border border-line bg-card p-4">
       <figcaption className="text-sm font-semibold text-burgundy">Payment method (value)</figcaption>
       {slices.length === 0 ? (
         <p className="text-sm text-ink-muted">No payments in this period.</p>
