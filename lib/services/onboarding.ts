@@ -64,9 +64,18 @@ export async function loadOnboarding(id: string): Promise<OnboardingDraft | null
   return data ? toDraft(data as Record<string, unknown>) : null;
 }
 
-export async function listOnboardings(): Promise<
-  { id: string; storeName: string | null; currentStep: number; status: string; updatedAt: string }[]
-> {
+export interface OnboardingListItem {
+  id: string;
+  storeId: string | null;
+  storeName: string | null;
+  ownerName: string | null;
+  currentStep: number;
+  lastCompletedStep: number;
+  status: string;
+  updatedAt: string;
+}
+
+export async function listOnboardings(): Promise<OnboardingListItem[]> {
   const supabase = await createSupabaseServerClient();
   const { data, error } = await supabase
     .from('store_onboardings')
@@ -75,15 +84,140 @@ export async function listOnboardings(): Promise<
     .limit(50);
   if (error) throw new Error('Could not load onboardings');
   return ((data ?? []) as Record<string, unknown>[]).map((row) => {
-    const info = (row.step_data as { info?: { name?: string } } | null)?.info;
+    const stepData = row.step_data as { info?: { name?: string }; owner?: { fullName?: string } } | null;
+    const currentStep = Number(row.current_step);
+    const status = row.status as string;
     return {
       id: row.id as string,
-      storeName: info?.name ?? null,
-      currentStep: Number(row.current_step),
-      status: row.status as string,
+      storeId: (row.store_id as string | null) ?? null,
+      storeName: stepData?.info?.name ?? null,
+      ownerName: stepData?.owner?.fullName ?? null,
+      currentStep,
+      lastCompletedStep: status === 'completed' ? 8 : Math.max(0, currentStep - 1),
+      status,
       updatedAt: row.updated_at as string,
     };
   });
+}
+
+export async function deleteIncompleteOnboarding(onboardingId: string, adminId: string): Promise<OnboardingResult> {
+  if (!/^[0-9a-f-]{36}$/i.test(onboardingId)) {
+    return fail('Invalid onboarding identifier.');
+  }
+
+  const admin = createSupabaseAdminClient();
+  const { data: row, error: fetchErr } = await admin
+    .from('store_onboardings')
+    .select('id, store_id, owner_profile_id, status, step_data')
+    .eq('id', onboardingId)
+    .maybeSingle();
+
+  if (fetchErr || !row) {
+    return fail('Onboarding draft not found.');
+  }
+  if (row.status === 'completed') {
+    return fail('Completed onboarding registrations cannot be deleted.');
+  }
+
+  const storeId = (row.store_id as string | null) ?? null;
+  const ownerProfileId = (row.owner_profile_id as string | null) ?? null;
+  const stepData = row.step_data as { info?: { name?: string; slug?: string } } | null;
+  const storeName = stepData?.info?.name ?? 'Untitled store';
+
+  if (storeId) {
+    const { data: storeRow } = await admin
+      .from('stores')
+      .select('id, status, name, slug')
+      .eq('id', storeId)
+      .maybeSingle();
+
+    if (storeRow && storeRow.status !== 'draft') {
+      return fail(
+        `Store "${storeRow.name}" is ${storeRow.status} and cannot be deleted from onboarding drafts.`,
+      );
+    }
+
+    // Strict protection: check for financial or operational records
+    const [ordersRes, paymentsRes, invoicesRes, customersRes, activeSubRes, quotesRes] = await Promise.all([
+      admin.from('orders').select('id', { count: 'exact', head: true }).eq('store_id', storeId),
+      admin.from('payments').select('id', { count: 'exact', head: true }).eq('store_id', storeId),
+      admin.from('invoices').select('id', { count: 'exact', head: true }).eq('store_id', storeId),
+      admin.from('customers').select('id', { count: 'exact', head: true }).eq('store_id', storeId),
+      admin.from('subscriptions').select('id', { count: 'exact', head: true }).eq('store_id', storeId).eq('status', 'active'),
+      admin.from('quotations').select('id', { count: 'exact', head: true }).eq('store_id', storeId),
+    ]);
+
+    const protectedCounts =
+      (ordersRes.count ?? 0) +
+      (paymentsRes.count ?? 0) +
+      (invoicesRes.count ?? 0) +
+      (customersRes.count ?? 0) +
+      (activeSubRes.count ?? 0) +
+      (quotesRes.count ?? 0);
+
+    if (protectedCounts > 0) {
+      return fail(
+        'Automatic deletion blocked: this draft store has protected financial, subscription, or customer records and requires administrative review.',
+      );
+    }
+
+    // Clean up temporary store assets safely
+    try {
+      const { data: mediaRows } = await admin
+        .from('media_assets')
+        .select('object_key')
+        .eq('store_id', storeId);
+      const paths = (mediaRows ?? []).map((m) => (m as { object_key?: string }).object_key).filter(Boolean) as string[];
+      if (paths.length > 0) {
+        await admin.storage.from('store-media').remove(paths);
+      }
+    } catch {
+      // Non-fatal storage cleanup
+    }
+
+    await admin.from('feature_flags').delete().eq('store_id', storeId);
+    await admin.from('subscriptions').delete().eq('store_id', storeId).neq('status', 'active');
+    await admin.from('store_owners').delete().eq('store_id', storeId);
+    await admin.from('media_assets').delete().eq('store_id', storeId);
+  }
+
+  const { error: delDraftErr } = await admin.from('store_onboardings').delete().eq('id', onboardingId);
+  if (delDraftErr) {
+    return fail('Could not delete the onboarding draft. Please try again.');
+  }
+
+  if (storeId) {
+    await admin.from('stores').delete().eq('id', storeId).eq('status', 'draft');
+  }
+
+  // Safely delete exclusive owner auth account if not linked to any other store or platform admin
+  if (ownerProfileId) {
+    const [{ count: otherLinks }, { data: adminRow }] = await Promise.all([
+      admin.from('store_owners').select('id', { count: 'exact', head: true }).eq('profile_id', ownerProfileId),
+      admin.from('platform_admins').select('profile_id').eq('profile_id', ownerProfileId).maybeSingle(),
+    ]);
+    if ((otherLinks ?? 0) === 0 && !adminRow) {
+      try {
+        await admin.auth.admin.deleteUser(ownerProfileId);
+      } catch {
+        // Non-fatal if user already removed
+      }
+    }
+  }
+
+  await recordAdminAudit({
+    actorId: adminId,
+    storeId: null,
+    action: 'onboarding.draft_deleted',
+    entityType: 'store_onboarding',
+    entityId: onboardingId,
+    before: { storeName, storeId, ownerProfileId },
+  });
+
+  revalidatePath('/admin/onboarding');
+  revalidatePath('/admin/stores');
+  revalidatePath('/admin');
+  return done(`Deleted incomplete onboarding draft for "${storeName}".`);
 }
 
 async function saveDraft(onb: OnboardingDraft, patch: { stepData?: Record<string, unknown>; currentStep?: number; storeId?: string }) {

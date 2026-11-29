@@ -102,7 +102,7 @@ export default async function BillPage({
   const [{ data: items }, { data: customers }, quoteResult] = await Promise.all([
     supabase
       .from('pos_bill_items')
-      .select('variant_id, quantity, line_discount_paise, product_variants(sku, label, products(name))')
+      .select('variant_id, quantity, line_discount_paise, product_variants(sku, label, products(name, product_images(public_url, is_primary, sort_order)))')
       .eq('bill_id', billId)
       .order('sort_order'),
     supabase.from('customers').select('id, full_name, is_credit_approved').order('full_name').limit(500),
@@ -115,9 +115,18 @@ export default async function BillPage({
 
   const lines: EditorLine[] = (items ?? []).map((row: Record<string, unknown>) => {
     const variant = (Array.isArray(row.product_variants) ? row.product_variants[0] : row.product_variants) as
-      | { sku: string; label: string; products: { name: string } | { name: string }[] | null }
+      | {
+          sku: string;
+          label: string;
+          products:
+            | { name: string; product_images?: { public_url: string; is_primary: boolean; sort_order: number }[] | null }
+            | { name: string; product_images?: { public_url: string; is_primary: boolean; sort_order: number }[] | null }[]
+            | null;
+        }
       | null;
     const product = variant && (Array.isArray(variant.products) ? variant.products[0] : variant.products);
+    const imgs = product?.product_images ?? [];
+    const sortedImgs = [...imgs].sort((a, b) => (a.is_primary === b.is_primary ? a.sort_order - b.sort_order : a.is_primary ? -1 : 1));
     const variantId = String(row.variant_id);
     const priced = quoteLines.get(variantId);
     return {
@@ -125,6 +134,7 @@ export default async function BillPage({
       sku: variant?.sku ?? '',
       label: variant?.label ?? '',
       productName: product?.name ?? '',
+      imageUrl: sortedImgs[0]?.public_url ?? null,
       quantity: Number(row.quantity),
       discountPaise: Number(row.line_discount_paise),
       unitPricePaise: priced?.unit_price_paise ?? 0,

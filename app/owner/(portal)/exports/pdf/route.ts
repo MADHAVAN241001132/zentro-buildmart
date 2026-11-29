@@ -2,12 +2,29 @@ import { NextResponse } from 'next/server';
 import { createSupabaseServerClient } from '@/lib/supabase/server';
 import { isFeatureEnabled } from '@/lib/services/entitlements';
 import { requireOwner, routeDeniedResponse } from '@/lib/services/owner';
-import { renderTabularPdf, type PdfTableColumn } from '@/lib/exports/tabular-pdf';
+import { getStoreEntitlementSnapshot } from '@/lib/services/addons-and-limits';
+import { fetchProductImageForPdf, loadStorePdfBranding } from '@/lib/exports/store-branding';
+import {
+  renderProductCataloguePdf,
+  renderTabularPdf,
+  type PdfSummaryItem,
+  type PdfTableColumn,
+  type ProductCataloguePdfCard,
+} from '@/lib/exports/tabular-pdf';
 import { formatPlainInr } from '@/lib/invoices/invoice-math';
 import { formatIST } from '@/lib/format-ist';
 
 export const dynamic = 'force-dynamic';
 export const runtime = 'nodejs';
+
+function safeSlug(name: string): string {
+  return (
+    name
+      .trim()
+      .replace(/[^a-zA-Z0-9]+/g, '_')
+      .replace(/^_+|_+$/g, '') || 'Store'
+  );
+}
 
 export async function GET(request: Request) {
   let owner;
@@ -27,27 +44,44 @@ export async function GET(request: Request) {
 
   const url = new URL(request.url);
   const mod = url.searchParams.get('module') ?? 'products';
-  const supabase = await createSupabaseServerClient();
-  const generatedAt = formatIST(new Date().toISOString());
+  const scope = url.searchParams.get('scope') === 'all' ? 'all' : 'filtered';
+  const includeImages = url.searchParams.get('includeImages') === '1';
+  const includeSku = url.searchParams.get('includeSku') !== '0';
+  const includeCategory = url.searchParams.get('includeCategory') !== '0';
+  const includeBrand = url.searchParams.get('includeBrand') !== '0';
+  const includeSellingPrice = url.searchParams.get('includeSellingPrice') !== '0';
+  const includePurchasePrice = url.searchParams.get('includePurchasePrice') === '1';
+  const includeStock = url.searchParams.get('includeStock') !== '0';
+  const includeDescription = url.searchParams.get('includeDescription') === '1';
+  const includeVariants = url.searchParams.get('includeVariants') !== '0';
+  const includeContact = url.searchParams.get('includeContact') !== '0';
+  const orientation = url.searchParams.get('orientation') === 'portrait' ? 'portrait' : 'landscape';
+  const disposition = url.searchParams.get('mode') === 'preview' ? 'inline' : 'attachment';
 
-  let title = 'Store Export';
-  let subtitle = '';
-  let columns: PdfTableColumn[] = [];
-  let rows: string[][] = [];
+  const supabase = await createSupabaseServerClient();
+  const branding = await loadStorePdfBranding(owner.storeId, owner.storeName);
+  const storeHeader = { ...branding, includeContact };
+  const generatedAt = formatIST(new Date().toISOString());
+  const dateStamp = new Date().toISOString().slice(0, 10);
+  const storeSlug = safeSlug(branding.storeName);
+
+  let pdfBytes: Uint8Array;
+  let filename = `${storeSlug}_${mod}_${dateStamp}.pdf`;
 
   if (mod === 'products') {
-    title = 'Product Catalogue';
-    const q = url.searchParams.get('q')?.trim() || '';
-    const category = url.searchParams.get('category')?.trim() || '';
-    const brand = url.searchParams.get('brand')?.trim() || '';
-    const status = url.searchParams.get('status')?.trim() || '';
+    const q = scope === 'filtered' ? url.searchParams.get('q')?.trim() || '' : '';
+    const category = scope === 'filtered' ? url.searchParams.get('category')?.trim() || '' : '';
+    const brand = scope === 'filtered' ? url.searchParams.get('brand')?.trim() || '' : '';
+    const status = scope === 'filtered' ? url.searchParams.get('status')?.trim() || '' : '';
 
     let query = supabase
       .from('products')
-      .select('sku, name, status, visibility, gst_rate_bps, categories(name), brands(name), product_variants(sale_price_paise, is_default)')
+      .select(
+        'sku, name, description, status, gst_rate_bps, unit_of_sale, categories(name), brands(name), product_variants(label, sale_price_paise, cost_price_paise, is_default, inventory(on_hand, reserved)), product_images(public_url, is_primary, sort_order)',
+      )
       .eq('store_id', owner.storeId)
       .order('name', { ascending: true })
-      .limit(500);
+      .limit(includeImages ? 120 : 500);
 
     if (q) query = query.textSearch('search_tsv', q, { config: 'simple', type: 'websearch' });
     if (category) query = query.eq('category_id', category);
@@ -55,34 +89,251 @@ export async function GET(request: Request) {
     if (status) query = query.eq('status', status);
 
     const { data } = await query;
-    columns = [
-      { header: 'SKU', widthRatio: 1.2 },
-      { header: 'Product Name', widthRatio: 2.8 },
-      { header: 'Category', widthRatio: 1.5 },
-      { header: 'Brand', widthRatio: 1.4 },
-      { header: 'Price (Rs.)', widthRatio: 1.2, align: 'right' },
-      { header: 'GST %', widthRatio: 0.8, align: 'right' },
-      { header: 'Status', widthRatio: 1.0 },
+    const list = data ?? [];
+
+    if (includeImages) {
+      const items: ProductCataloguePdfCard[] = await Promise.all(
+        list.map(async (p) => {
+          const cat = Array.isArray(p.categories) ? p.categories[0] : p.categories;
+          const br = Array.isArray(p.brands) ? p.brands[0] : p.brands;
+          const variants = Array.isArray(p.product_variants) ? p.product_variants : [];
+          const defVar = variants.find((v: { is_default?: boolean }) => v.is_default) ?? variants[0];
+          const salePaise = Number((defVar as { sale_price_paise?: number } | undefined)?.sale_price_paise ?? 0);
+          const costPaise = Number((defVar as { cost_price_paise?: number } | undefined)?.cost_price_paise ?? 0);
+
+          let totalAvail = 0;
+          for (const v of variants) {
+            const invRaw = (v as { inventory?: { on_hand: number; reserved: number }[] | { on_hand: number; reserved: number } | null }).inventory;
+            const inv = Array.isArray(invRaw) ? invRaw[0] : invRaw;
+            if (inv) totalAvail += Math.max(0, Number(inv.on_hand ?? 0) - Number(inv.reserved ?? 0));
+          }
+
+          const imgs = Array.isArray(p.product_images) ? p.product_images : [];
+          const sortedImgs = [...imgs].sort((a: { is_primary?: boolean; sort_order?: number }, b: { is_primary?: boolean; sort_order?: number }) =>
+            a.is_primary === b.is_primary ? (a.sort_order ?? 0) - (b.sort_order ?? 0) : a.is_primary ? -1 : 1,
+          );
+          const primaryUrl = (sortedImgs[0] as { public_url?: string } | undefined)?.public_url ?? null;
+          const embeddedImg = await fetchProductImageForPdf(primaryUrl);
+
+          const variantLabels = variants
+            .map((v: { label?: string }) => v.label)
+            .filter(Boolean)
+            .slice(0, 4)
+            .join(', ');
+
+          return {
+            name: String(p.name ?? ''),
+            sku: includeSku ? String(p.sku ?? '') : undefined,
+            category: includeCategory ? String((cat as { name?: string } | null)?.name ?? '') || undefined : undefined,
+            brand: includeBrand ? String((br as { name?: string } | null)?.name ?? '') || undefined : undefined,
+            sellingPrice: includeSellingPrice ? `Rs. ${formatPlainInr(salePaise)}` : undefined,
+            purchasePrice: includePurchasePrice ? `Rs. ${formatPlainInr(costPaise)}` : undefined,
+            stockText: includeStock ? `${totalAvail} ${String(p.unit_of_sale ?? 'unit')}` : undefined,
+            unit: String(p.unit_of_sale ?? ''),
+            description: includeDescription ? String(p.description ?? '') || undefined : undefined,
+            variantsText: includeVariants && variantLabels ? variantLabels : undefined,
+            image: embeddedImg,
+          };
+        }),
+      );
+
+      pdfBytes = await renderProductCataloguePdf({
+        store: storeHeader,
+        title: 'Product Catalogue',
+        subtitle: `${items.length} products`,
+        generatedAt,
+        orientation,
+        items,
+      });
+      filename = `${storeSlug}_Product_Catalogue_With_Images_${dateStamp}.pdf`;
+    } else {
+      const columns: PdfTableColumn[] = [];
+      if (includeSku) columns.push({ header: 'SKU', widthRatio: 1.1 });
+      columns.push({ header: 'Product Name', widthRatio: 2.6 });
+      if (includeCategory) columns.push({ header: 'Category', widthRatio: 1.4 });
+      if (includeBrand) columns.push({ header: 'Brand', widthRatio: 1.3 });
+      if (includeSellingPrice) columns.push({ header: 'Price (Rs.)', widthRatio: 1.2, align: 'right' });
+      if (includePurchasePrice) columns.push({ header: 'Cost (Rs.)', widthRatio: 1.1, align: 'right' });
+      if (includeStock) columns.push({ header: 'Stock', widthRatio: 1.0, align: 'right' });
+      columns.push({ header: 'GST %', widthRatio: 0.7, align: 'right' });
+
+      const rows = list.map((p) => {
+        const cat = Array.isArray(p.categories) ? p.categories[0] : p.categories;
+        const br = Array.isArray(p.brands) ? p.brands[0] : p.brands;
+        const variants = Array.isArray(p.product_variants) ? p.product_variants : [];
+        const defVar = variants.find((v: { is_default?: boolean }) => v.is_default) ?? variants[0];
+        const salePaise = Number((defVar as { sale_price_paise?: number } | undefined)?.sale_price_paise ?? 0);
+        const costPaise = Number((defVar as { cost_price_paise?: number } | undefined)?.cost_price_paise ?? 0);
+        let totalAvail = 0;
+        for (const v of variants) {
+          const invRaw = (v as { inventory?: { on_hand: number; reserved: number }[] | { on_hand: number; reserved: number } | null }).inventory;
+          const inv = Array.isArray(invRaw) ? invRaw[0] : invRaw;
+          if (inv) totalAvail += Math.max(0, Number(inv.on_hand ?? 0) - Number(inv.reserved ?? 0));
+        }
+
+        const r: string[] = [];
+        if (includeSku) r.push(String(p.sku ?? ''));
+        r.push(String(p.name ?? ''));
+        if (includeCategory) r.push(String((cat as { name?: string } | null)?.name ?? '-'));
+        if (includeBrand) r.push(String((br as { name?: string } | null)?.name ?? '-'));
+        if (includeSellingPrice) r.push(`Rs. ${formatPlainInr(salePaise)}`);
+        if (includePurchasePrice) r.push(`Rs. ${formatPlainInr(costPaise)}`);
+        if (includeStock) r.push(`${totalAvail} ${String(p.unit_of_sale ?? '')}`);
+        r.push(`${(Number(p.gst_rate_bps ?? 0) / 100).toFixed(0)}%`);
+        return r;
+      });
+
+      pdfBytes = await renderTabularPdf({
+        storeName: branding.storeName,
+        store: storeHeader,
+        title: 'Product Catalogue',
+        subtitle: `${rows.length} products`,
+        generatedAt,
+        orientation,
+        columns,
+        rows,
+      });
+      filename = `${storeSlug}_Product_Catalogue_${dateStamp}.pdf`;
+    }
+  } else if (mod === 'inventory') {
+    const { data } = await supabase
+      .from('inventory')
+      .select(
+        'on_hand, reserved, reorder_level, product_variants(sku, label, cost_price_paise, sale_price_paise, products(name, unit_of_sale, categories(name), brands(name), product_images(public_url, is_primary, sort_order)))',
+      )
+      .eq('store_id', owner.storeId)
+      .limit(includeImages ? 120 : 500);
+
+    const list = data ?? [];
+    let totalOnHand = 0;
+    let totalReserved = 0;
+    let totalValuationPaise = 0;
+    let lowCount = 0;
+    let outCount = 0;
+
+    for (const inv of list) {
+      const onHand = Number(inv.on_hand ?? 0);
+      const reserved = Number(inv.reserved ?? 0);
+      const avail = Math.max(0, onHand - reserved);
+      const reorder = Number(inv.reorder_level ?? 0);
+      const pv = Array.isArray(inv.product_variants) ? inv.product_variants[0] : inv.product_variants;
+      const cost = Number((pv as { cost_price_paise?: number } | null)?.cost_price_paise ?? 0);
+
+      totalOnHand += avail;
+      totalReserved += reserved;
+      totalValuationPaise += onHand * cost;
+      if (avail === 0) outCount += 1;
+      else if (avail <= reorder) lowCount += 1;
+    }
+
+    const summary: PdfSummaryItem[] = [
+      { label: 'Tracked SKUs', value: String(list.length) },
+      { label: 'Available Units', value: String(totalOnHand) },
+      { label: 'Reserved Units', value: String(totalReserved) },
+      { label: 'Valuation (Cost)', value: `Rs. ${formatPlainInr(totalValuationPaise)}` },
+      { label: 'Low Stock', value: String(lowCount) },
+      { label: 'Out of Stock', value: String(outCount) },
     ];
-    rows = (data ?? []).map((p) => {
-      const cat = Array.isArray(p.categories) ? p.categories[0] : p.categories;
-      const br = Array.isArray(p.brands) ? p.brands[0] : p.brands;
-      const variants = Array.isArray(p.product_variants) ? p.product_variants : [];
-      const defVar = variants.find((v: { is_default?: boolean }) => v.is_default) ?? variants[0];
-      const pricePaise = Number((defVar as { sale_price_paise?: number } | undefined)?.sale_price_paise ?? 0);
-      return [
-        String(p.sku ?? ''),
-        String(p.name ?? ''),
-        String((cat as { name?: string } | null)?.name ?? '-'),
-        String((br as { name?: string } | null)?.name ?? '-'),
-        `Rs. ${formatPlainInr(pricePaise)}`,
-        `${(Number(p.gst_rate_bps ?? 0) / 100).toFixed(0)}%`,
-        String(p.status ?? ''),
+
+    if (includeImages) {
+      const items: ProductCataloguePdfCard[] = await Promise.all(
+        list.map(async (inv) => {
+          const pv = Array.isArray(inv.product_variants) ? inv.product_variants[0] : inv.product_variants;
+          const prod = pv && typeof pv === 'object' && 'products' in pv
+            ? (Array.isArray(pv.products) ? pv.products[0] : pv.products)
+            : null;
+          const pObj = prod as {
+            name?: string;
+            unit_of_sale?: string;
+            categories?: { name?: string } | { name?: string }[] | null;
+            brands?: { name?: string } | { name?: string }[] | null;
+            product_images?: { public_url?: string; is_primary?: boolean; sort_order?: number }[];
+          } | null;
+          const cat = pObj?.categories ? (Array.isArray(pObj.categories) ? pObj.categories[0] : pObj.categories) : null;
+          const br = pObj?.brands ? (Array.isArray(pObj.brands) ? pObj.brands[0] : pObj.brands) : null;
+          const imgs = [...(pObj?.product_images ?? [])].sort((a, b) =>
+            a.is_primary === b.is_primary ? (a.sort_order ?? 0) - (b.sort_order ?? 0) : a.is_primary ? -1 : 1,
+          );
+          const embeddedImg = await fetchProductImageForPdf(imgs[0]?.public_url ?? null);
+          const onHand = Number(inv.on_hand ?? 0);
+          const reserved = Number(inv.reserved ?? 0);
+          const avail = Math.max(0, onHand - reserved);
+          const sale = Number((pv as { sale_price_paise?: number } | null)?.sale_price_paise ?? 0);
+          const cost = Number((pv as { cost_price_paise?: number } | null)?.cost_price_paise ?? 0);
+
+          return {
+            name: String(pObj?.name ?? '-'),
+            sku: String((pv as { sku?: string } | null)?.sku ?? '-'),
+            category: cat?.name,
+            brand: br?.name,
+            sellingPrice: includeSellingPrice ? `Rs. ${formatPlainInr(sale)}` : undefined,
+            purchasePrice: includePurchasePrice ? `Rs. ${formatPlainInr(cost)}` : undefined,
+            stockText: `${avail} avail / ${reserved} res (Reorder ${Number(inv.reorder_level ?? 0)})`,
+            unit: String(pObj?.unit_of_sale ?? 'unit'),
+            variantsText: String((pv as { label?: string } | null)?.label ?? 'Default'),
+            image: embeddedImg,
+          };
+        }),
+      );
+
+      pdfBytes = await renderProductCataloguePdf({
+        store: storeHeader,
+        title: 'Inventory Report',
+        subtitle: `${items.length} stock items`,
+        generatedAt,
+        orientation,
+        items,
+      });
+      filename = `${storeSlug}_Inventory_With_Images_${dateStamp}.pdf`;
+    } else {
+      const columns: PdfTableColumn[] = [
+        { header: 'SKU', widthRatio: 1.2 },
+        { header: 'Product', widthRatio: 2.3 },
+        { header: 'Variant', widthRatio: 1.4 },
+        { header: 'Available', widthRatio: 0.9, align: 'right' },
+        { header: 'Reserved', widthRatio: 0.9, align: 'right' },
+        { header: 'Reorder', widthRatio: 0.9, align: 'right' },
+        ...(includeSellingPrice ? [{ header: 'Price', widthRatio: 1.1, align: 'right' as const }] : []),
+        { header: 'Status', widthRatio: 1.0 },
       ];
-    });
-    subtitle = `${rows.length} products`;
+      const rows = list.map((inv) => {
+        const pv = Array.isArray(inv.product_variants) ? inv.product_variants[0] : inv.product_variants;
+        const prod = pv && typeof pv === 'object' && 'products' in pv
+          ? (Array.isArray(pv.products) ? pv.products[0] : pv.products)
+          : null;
+        const onHand = Number(inv.on_hand ?? 0);
+        const reserved = Number(inv.reserved ?? 0);
+        const avail = Math.max(0, onHand - reserved);
+        const reorder = Number(inv.reorder_level ?? 0);
+        const status = avail === 0 ? 'Out of Stock' : avail <= reorder ? 'Low Stock' : 'In Stock';
+        const sale = Number((pv as { sale_price_paise?: number } | null)?.sale_price_paise ?? 0);
+
+        return [
+          String((pv as { sku?: string } | null)?.sku ?? '-'),
+          String((prod as { name?: string } | null)?.name ?? '-'),
+          String((pv as { label?: string } | null)?.label ?? 'Default'),
+          String(avail),
+          String(reserved),
+          String(reorder),
+          ...(includeSellingPrice ? [`Rs. ${formatPlainInr(sale)}`] : []),
+          status,
+        ];
+      });
+
+      pdfBytes = await renderTabularPdf({
+        storeName: branding.storeName,
+        store: storeHeader,
+        title: 'Inventory Report',
+        subtitle: `${rows.length} stock items`,
+        generatedAt,
+        orientation,
+        summary,
+        columns,
+        rows,
+      });
+      filename = `${storeSlug}_Inventory_Report_${dateStamp}.pdf`;
+    }
   } else if (mod === 'orders') {
-    title = 'Orders Register';
     const { data } = await supabase
       .from('orders')
       .select('order_number, order_status, payment_status, payment_method, total_paise, created_at, customer_name')
@@ -90,16 +341,7 @@ export async function GET(request: Request) {
       .order('created_at', { ascending: false })
       .limit(400);
 
-    columns = [
-      { header: 'Order #', widthRatio: 1.4 },
-      { header: 'Customer', widthRatio: 2.0 },
-      { header: 'Method', widthRatio: 1.0 },
-      { header: 'Order Status', widthRatio: 1.3 },
-      { header: 'Payment', widthRatio: 1.2 },
-      { header: 'Total (Rs.)', widthRatio: 1.3, align: 'right' },
-      { header: 'Date', widthRatio: 1.5 },
-    ];
-    rows = (data ?? []).map((o) => [
+    const rows = (data ?? []).map((o) => [
       String(o.order_number ?? ''),
       String(o.customer_name ?? 'Walk-in'),
       String(o.payment_method ?? ''),
@@ -108,9 +350,27 @@ export async function GET(request: Request) {
       `Rs. ${formatPlainInr(Number(o.total_paise ?? 0))}`,
       formatIST(String(o.created_at)),
     ]);
-    subtitle = `${rows.length} orders`;
+
+    pdfBytes = await renderTabularPdf({
+      storeName: branding.storeName,
+      store: storeHeader,
+      title: 'Orders Register',
+      subtitle: `${rows.length} orders`,
+      generatedAt,
+      orientation,
+      columns: [
+        { header: 'Order #', widthRatio: 1.4 },
+        { header: 'Customer', widthRatio: 2.0 },
+        { header: 'Method', widthRatio: 1.0 },
+        { header: 'Order Status', widthRatio: 1.3 },
+        { header: 'Payment', widthRatio: 1.2 },
+        { header: 'Total (Rs.)', widthRatio: 1.3, align: 'right' },
+        { header: 'Date', widthRatio: 1.5 },
+      ],
+      rows,
+    });
+    filename = `${storeSlug}_Orders_Report_${dateStamp}.pdf`;
   } else if (mod === 'customers') {
-    title = 'Customers Directory';
     const { data } = await supabase
       .from('customers')
       .select('full_name, mobile, is_credit_approved, credit_limit_paise, created_at')
@@ -118,23 +378,32 @@ export async function GET(request: Request) {
       .order('full_name', { ascending: true })
       .limit(500);
 
-    columns = [
-      { header: 'Customer Name', widthRatio: 2.5 },
-      { header: 'Mobile', widthRatio: 1.4 },
-      { header: 'Credit Approved', widthRatio: 1.2 },
-      { header: 'Credit Limit', widthRatio: 1.4, align: 'right' },
-      { header: 'Added On', widthRatio: 1.6 },
-    ];
-    rows = (data ?? []).map((c) => [
+    const rows = (data ?? []).map((c) => [
       String(c.full_name ?? ''),
       String(c.mobile ?? '-'),
       c.is_credit_approved ? 'Approved' : 'No',
       `Rs. ${formatPlainInr(Number(c.credit_limit_paise ?? 0))}`,
       formatIST(String(c.created_at)),
     ]);
-    subtitle = `${rows.length} customers`;
+
+    pdfBytes = await renderTabularPdf({
+      storeName: branding.storeName,
+      store: storeHeader,
+      title: 'Customers Directory',
+      subtitle: `${rows.length} customers`,
+      generatedAt,
+      orientation,
+      columns: [
+        { header: 'Customer Name', widthRatio: 2.5 },
+        { header: 'Mobile', widthRatio: 1.4 },
+        { header: 'Credit Approved', widthRatio: 1.2 },
+        { header: 'Credit Limit', widthRatio: 1.4, align: 'right' },
+        { header: 'Added On', widthRatio: 1.6 },
+      ],
+      rows,
+    });
+    filename = `${storeSlug}_Customers_Report_${dateStamp}.pdf`;
   } else if (mod === 'suppliers') {
-    title = 'Suppliers Directory';
     const { data } = await supabase
       .from('suppliers')
       .select('name, phone, gstin, payment_terms_days, is_active')
@@ -142,75 +411,160 @@ export async function GET(request: Request) {
       .order('name', { ascending: true })
       .limit(400);
 
-    columns = [
-      { header: 'Supplier', widthRatio: 2.5 },
-      { header: 'Phone', widthRatio: 1.4 },
-      { header: 'GSTIN', widthRatio: 1.8 },
-      { header: 'Terms (Days)', widthRatio: 1.1, align: 'right' },
-      { header: 'Status', widthRatio: 1.0 },
-    ];
-    rows = (data ?? []).map((s) => [
+    const rows = (data ?? []).map((s) => [
       String(s.name ?? ''),
       String(s.phone ?? '-'),
       String(s.gstin ?? '-'),
       String(s.payment_terms_days ?? 0),
       s.is_active ? 'Active' : 'Inactive',
     ]);
-    subtitle = `${rows.length} suppliers`;
-  } else if (mod === 'inventory') {
-    title = 'Inventory Stock Report';
-    const { data } = await supabase
-      .from('inventory')
-      .select('on_hand, reserved, reorder_level, product_variants(sku, label, products(name))')
-      .eq('store_id', owner.storeId)
-      .limit(500);
 
-    columns = [
-      { header: 'SKU', widthRatio: 1.3 },
-      { header: 'Product', widthRatio: 2.5 },
-      { header: 'Variant', widthRatio: 1.6 },
-      { header: 'On Hand', widthRatio: 1.0, align: 'right' },
-      { header: 'Reserved', widthRatio: 1.0, align: 'right' },
-      { header: 'Available', widthRatio: 1.0, align: 'right' },
-      { header: 'Reorder At', widthRatio: 1.0, align: 'right' },
-    ];
-    rows = (data ?? []).map((inv) => {
-      const pv = Array.isArray(inv.product_variants) ? inv.product_variants[0] : inv.product_variants;
-      const prod = pv && typeof pv === 'object' && 'products' in pv
-        ? (Array.isArray(pv.products) ? pv.products[0] : pv.products)
-        : null;
-      const onHand = Number(inv.on_hand ?? 0);
-      const reserved = Number(inv.reserved ?? 0);
+    pdfBytes = await renderTabularPdf({
+      storeName: branding.storeName,
+      store: storeHeader,
+      title: 'Suppliers Directory',
+      subtitle: `${rows.length} suppliers`,
+      generatedAt,
+      orientation,
+      columns: [
+        { header: 'Supplier', widthRatio: 2.5 },
+        { header: 'Phone', widthRatio: 1.4 },
+        { header: 'GSTIN', widthRatio: 1.8 },
+        { header: 'Terms (Days)', widthRatio: 1.1, align: 'right' },
+        { header: 'Status', widthRatio: 1.0 },
+      ],
+      rows,
+    });
+    filename = `${storeSlug}_Suppliers_Report_${dateStamp}.pdf`;
+  } else if (mod === 'usage') {
+    const snapshot = await getStoreEntitlementSnapshot(owner.storeId);
+    const rows = (snapshot?.resources ?? []).map((m) => [
+      m.definition.label,
+      m.unlimited ? 'Unlimited' : String(m.baseLimit ?? 0),
+      m.additionalCapacity > 0 ? `+${m.additionalCapacity}` : '0',
+      m.unlimited ? 'Unlimited' : String(m.effectiveLimit ?? 0),
+      String(m.used),
+      m.unlimited ? 'Unlimited' : String(m.remaining ?? 0),
+      m.statusLabel,
+    ]);
+
+    pdfBytes = await renderTabularPdf({
+      storeName: branding.storeName,
+      store: storeHeader,
+      title: 'Usage & Limits Report',
+      subtitle: `${snapshot?.currentPlan?.name ?? 'Current'} Plan`,
+      generatedAt,
+      orientation,
+      columns: [
+        { header: 'Resource', widthRatio: 2.2 },
+        { header: 'Base Limit', widthRatio: 1.0, align: 'right' },
+        { header: 'Add-on', widthRatio: 0.9, align: 'right' },
+        { header: 'Effective', widthRatio: 1.0, align: 'right' },
+        { header: 'Used', widthRatio: 0.9, align: 'right' },
+        { header: 'Remaining', widthRatio: 1.0, align: 'right' },
+        { header: 'Status', widthRatio: 1.2 },
+      ],
+      rows,
+    });
+    filename = `${storeSlug}_Usage_Limits_Report_${dateStamp}.pdf`;
+  } else if (mod === 'payments') {
+    const { data } = await supabase
+      .from('payments')
+      .select('provider, status, amount_paise, paid_at, created_at, orders(order_number)')
+      .eq('store_id', owner.storeId)
+      .order('created_at', { ascending: false })
+      .limit(400);
+
+    const rows = (data ?? []).map((p) => {
+      const ord = Array.isArray(p.orders) ? p.orders[0] : p.orders;
       return [
-        String((pv as { sku?: string } | null)?.sku ?? '-'),
-        String((prod as { name?: string } | null)?.name ?? '-'),
-        String((pv as { label?: string } | null)?.label ?? 'Default'),
-        String(onHand),
-        String(reserved),
-        String(Math.max(0, onHand - reserved)),
-        String(Number(inv.reorder_level ?? 0)),
+        String((ord as { order_number?: string } | null)?.order_number ?? '-'),
+        String(p.provider ?? ''),
+        String(p.status ?? ''),
+        `Rs. ${formatPlainInr(Number(p.amount_paise ?? 0))}`,
+        formatIST(String(p.paid_at ?? p.created_at)),
       ];
     });
-    subtitle = `${rows.length} stock items`;
+
+    pdfBytes = await renderTabularPdf({
+      storeName: branding.storeName,
+      store: storeHeader,
+      title: 'Payments Report',
+      subtitle: `${rows.length} transactions`,
+      generatedAt,
+      orientation,
+      columns: [
+        { header: 'Order #', widthRatio: 1.6 },
+        { header: 'Method / Provider', widthRatio: 1.5 },
+        { header: 'Status', widthRatio: 1.2 },
+        { header: 'Amount (Rs.)', widthRatio: 1.4, align: 'right' },
+        { header: 'Date', widthRatio: 1.8 },
+      ],
+      rows,
+    });
+    filename = `${storeSlug}_Payments_Report_${dateStamp}.pdf`;
+  } else if (mod === 'reports') {
+    const { data } = await supabase
+      .from('orders')
+      .select('order_number, customer_name, subtotal_paise, discount_paise, tax_paise, total_paise, payment_status, created_at')
+      .eq('store_id', owner.storeId)
+      .order('created_at', { ascending: false })
+      .limit(400);
+
+    const list = data ?? [];
+    let totalSales = 0;
+    let totalDiscounts = 0;
+    let totalTax = 0;
+    for (const o of list) {
+      totalSales += Number(o.total_paise ?? 0);
+      totalDiscounts += Number(o.discount_paise ?? 0);
+      totalTax += Number(o.tax_paise ?? 0);
+    }
+
+    const rows = list.map((o) => [
+      String(o.order_number ?? ''),
+      String(o.customer_name ?? 'Walk-in'),
+      `Rs. ${formatPlainInr(Number(o.discount_paise ?? 0))}`,
+      `Rs. ${formatPlainInr(Number(o.tax_paise ?? 0))}`,
+      `Rs. ${formatPlainInr(Number(o.total_paise ?? 0))}`,
+      String(o.payment_status ?? ''),
+      formatIST(String(o.created_at)),
+    ]);
+
+    pdfBytes = await renderTabularPdf({
+      storeName: branding.storeName,
+      store: storeHeader,
+      title: 'Sales Report',
+      subtitle: `${rows.length} orders`,
+      generatedAt,
+      orientation,
+      summary: [
+        { label: 'Total Orders', value: String(list.length) },
+        { label: 'Total Sales', value: `Rs. ${formatPlainInr(totalSales)}` },
+        { label: 'Discounts', value: `Rs. ${formatPlainInr(totalDiscounts)}` },
+        { label: 'GST Collected', value: `Rs. ${formatPlainInr(totalTax)}` },
+      ],
+      columns: [
+        { header: 'Order #', widthRatio: 1.4 },
+        { header: 'Customer', widthRatio: 1.8 },
+        { header: 'Discount', widthRatio: 1.1, align: 'right' },
+        { header: 'GST', widthRatio: 1.1, align: 'right' },
+        { header: 'Total (Rs.)', widthRatio: 1.3, align: 'right' },
+        { header: 'Payment', widthRatio: 1.1 },
+        { header: 'Date', widthRatio: 1.5 },
+      ],
+      rows,
+    });
+    filename = `${storeSlug}_Sales_Report_${dateStamp}.pdf`;
   } else {
     return NextResponse.json({ error: 'Unsupported PDF export module.' }, { status: 400 });
   }
 
-  const pdfBytes = await renderTabularPdf({
-    storeName: owner.storeName,
-    title,
-    subtitle,
-    generatedAt,
-    columns,
-    rows,
-  });
-
-  const safeFile = `${mod}-export-${new Date().toISOString().slice(0, 10)}.pdf`;
   return new NextResponse(Buffer.from(pdfBytes), {
     status: 200,
     headers: {
       'Content-Type': 'application/pdf',
-      'Content-Disposition': `inline; filename="${safeFile}"`,
+      'Content-Disposition': `${disposition}; filename="${filename}"`,
       'Cache-Control': 'no-store',
     },
   });

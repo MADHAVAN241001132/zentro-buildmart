@@ -1,13 +1,18 @@
 import { PageHeader } from '@/components/owner/page-header';
 import { PlatformSettingsDashboard } from '@/components/admin/platform-settings-dashboard';
+import { AdminSettingsTabs } from '@/components/admin/settings-tabs';
 import { createSupabaseServerClient } from '@/lib/supabase/server';
+import { getCmsAdminState } from '@/lib/services/cms';
 import { SettingForm } from './setting-form';
 
 export const dynamic = 'force-dynamic';
 
 export default async function SettingsPage() {
   const supabase = await createSupabaseServerClient();
-  const { data: rows } = await supabase.from('platform_settings').select('key, value, updated_at').order('key');
+  const [{ data: rows }, cmsState] = await Promise.all([
+    supabase.from('platform_settings').select('key, value, updated_at').order('key'),
+    getCmsAdminState(),
+  ]);
 
   const initial: Record<string, Record<string, unknown>> = {};
   const rawRows = (rows ?? []).map((r) => {
@@ -22,9 +27,14 @@ export default async function SettingsPage() {
       <PageHeader
         eyebrow="Platform"
         title="Platform Settings"
-        description="Configure general identity, landing page details, store defaults, billing policies, notifications, support, and security. All changes are audited."
+        description="Manage Platform Branding, full Landing Page CMS (with draft, preview, publish & version restore), and system policies."
       />
-      <PlatformSettingsDashboard initial={initial} rawRows={rawRows} advancedSlot={<SettingForm />} />
+      <AdminSettingsTabs
+        cmsState={cmsState}
+        systemSettingsSlot={
+          <PlatformSettingsDashboard initial={initial} rawRows={rawRows} advancedSlot={<SettingForm />} />
+        }
+      />
     </div>
   );
 }

@@ -23,6 +23,9 @@ import { MarketingFooter } from '@/components/marketing/footer';
 import { Phone } from 'lucide-react';
 import { createSupabaseServerClient } from '@/lib/supabase/server';
 import { getPlanExtendedConfig } from '@/lib/services/addons-and-limits';
+import { getCmsAdminState, getPublishedCmsConfig } from '@/lib/services/cms';
+import { getAdminContext } from '@/lib/services/admin';
+import type { CmsSectionId } from '@/lib/cms/landing-cms';
 import type { PublicSubscriptionPlan } from '@/components/marketing/pricing-solutions';
 
 export const dynamic = 'force-dynamic';
@@ -40,7 +43,15 @@ export const metadata: Metadata = {
   },
 };
 
-export default async function PlatformHome() {
+export default async function PlatformHome({
+  searchParams,
+}: {
+  searchParams: Promise<{ preview?: string }>;
+}) {
+  const sp = await searchParams;
+  const isDraftPreview = sp.preview === 'cms' && Boolean(await getAdminContext());
+  const cms = isDraftPreview ? (await getCmsAdminState()).draft : await getPublishedCmsConfig();
+
   let activePlans: PublicSubscriptionPlan[] = [];
   try {
     const supabase = await createSupabaseServerClient();
@@ -66,83 +77,60 @@ export default async function PlatformHome() {
     activePlans = [];
   }
 
+  const sectionMap: Record<CmsSectionId, React.ReactNode> = {
+    hero: <MarketingHero cms={cms} />,
+    valueStrip: <MarketingValueStrip />,
+    about: <MarketingAbout />,
+    problemsSolutions: <MarketingProblemsSolutions />,
+    howItWorks: <MarketingHowItWorks />,
+    threeExperiences: <MarketingThreeExperiences />,
+    features: <MarketingFeaturesShowcase />,
+    qrDemo: <MarketingQrDemo />,
+    industries: <MarketingIndustries />,
+    ownerBenefits: <MarketingOwnerBenefits />,
+    customerBenefits: <MarketingCustomerBenefits />,
+    whyBuildmart: <MarketingWhyBuildMart />,
+    brandSection: <MarketingBrandSection />,
+    onboarding: <MarketingOnboarding />,
+    pricing: <MarketingPricingSolutions plans={activePlans} />,
+    faq: <MarketingFaq cms={cms} />,
+    finalCta: <MarketingFinalCta />,
+    contact: <MarketingContactSection />,
+    enquiry: <MarketingEnquiryForm plans={activePlans} />,
+  };
+
   return (
     <div className="min-h-screen overflow-x-clip bg-[#FFF4E6] text-[#3B2529] selection:bg-[#C9A45C] selection:text-[#45081C]">
+      {isDraftPreview ? (
+        <div className="bg-gold px-4 py-1.5 text-center text-xs font-bold text-burgundy-deep">
+          CMS Draft Preview Mode — Only visible to signed-in Super Admins
+        </div>
+      ) : null}
+
       {/* SECTION 1: Premium Navigation Bar */}
-      <MarketingNavbar />
+      <MarketingNavbar cms={cms} />
 
-      {/* Main Content Area */}
+      {/* Main Content Area (ordered & visibility-controlled by CMS) */}
       <main>
-        {/* SECTION 2: Hero Section */}
-        <MarketingHero />
-
-        {/* SECTION 3: Product Value Strip */}
-        <MarketingValueStrip />
-
-        {/* SECTION 4: About ZENTRO BuildMart */}
-        <MarketingAbout />
-
-        {/* SECTION 5: Business Problems and Solutions */}
-        <MarketingProblemsSolutions />
-
-        {/* SECTION 6: How ZENTRO BuildMart Works */}
-        <MarketingHowItWorks />
-
-        {/* SECTION 7: Three Connected Experiences */}
-        <MarketingThreeExperiences />
-
-        {/* SECTION 8: Product Features Showcase */}
-        <MarketingFeaturesShowcase />
-
-        {/* SECTION 9: Interactive QR Shopping Demonstration */}
-        <MarketingQrDemo />
-
-        {/* SECTION 10: Industries We Serve */}
-        <MarketingIndustries />
-
-        {/* SECTION 11: Benefits for Business Owners */}
-        <MarketingOwnerBenefits />
-
-        {/* SECTION 12: Benefits for Customers */}
-        <MarketingCustomerBenefits />
-
-        {/* SECTION 13: Why Choose ZENTRO BuildMart? */}
-        <MarketingWhyBuildMart />
-
-        {/* SECTION 14: ZENTRO Networks Brand Section */}
-        <MarketingBrandSection />
-
-        {/* SECTION 15: Business Onboarding */}
-        <MarketingOnboarding />
-
-        {/* SECTION 16: Packages and Custom Business Solutions */}
-        <MarketingPricingSolutions plans={activePlans} />
-
-        {/* SECTION 17: Frequently Asked Questions */}
-        <MarketingFaq />
-
-        {/* SECTION 18: Final Call to Action */}
-        <MarketingFinalCta />
-
-        {/* SECTION 19: Direct Contact Us */}
-        <MarketingContactSection />
-
-        {/* SECTION 20: Business Demo Enquiry */}
-        <MarketingEnquiryForm plans={activePlans} />
+        {cms.sectionOrder
+          .filter((s) => s.visible || s.required)
+          .map((s) => (
+            <div key={s.id}>{sectionMap[s.id]}</div>
+          ))}
       </main>
 
       {/* Floating Direct Call CTA */}
       <a
-        href="tel:+916381337271"
-        aria-label="Call ZENTRO Networks at +91 63813 37271"
+        href={`tel:${cms.branding.contactPhone.replace(/[^+\d]/g, '')}`}
+        aria-label={`Call ${cms.branding.platformName} at ${cms.branding.contactPhone}`}
         className="fixed bottom-5 right-5 z-40 inline-flex items-center gap-2 rounded-full border border-[#C9A45C] bg-[#6A0D2A] px-4 py-3 text-xs font-bold text-[#FFF4E6] shadow-xl transition hover:scale-105 hover:bg-[#45081C]"
       >
         <Phone className="h-4 w-4 text-[#C9A45C]" />
-        <span className="hidden sm:inline">+91 63813 37271</span>
+        <span className="hidden sm:inline">{cms.branding.contactPhone}</span>
       </a>
 
       {/* SECTION 21: Premium Footer */}
-      <MarketingFooter />
+      <MarketingFooter cms={cms} />
     </div>
   );
 }

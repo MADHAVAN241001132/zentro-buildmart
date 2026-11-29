@@ -1,6 +1,7 @@
 'use client';
 
 import { useActionState } from 'react';
+import { Package } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { FormMessage } from '@/components/ui/form-message';
 import { formatINR } from '@/lib/money';
@@ -11,6 +12,7 @@ export interface EditorLine {
   sku: string;
   label: string;
   productName: string;
+  imageUrl?: string | null;
   quantity: number;
   discountPaise: number;
   unitPricePaise: number;
@@ -92,8 +94,20 @@ export function BillEditor({
               {lines.map((line) => (
                 <tr key={line.variantId} className="border-t border-line align-top">
                   <td className="py-3 pr-3">
-                    <div>{line.productName}</div>
-                    <div className="text-xs text-ink-muted">{line.sku} · {line.label}</div>
+                    <div className="flex items-center gap-2.5">
+                      <div className="h-10 w-10 shrink-0 overflow-hidden rounded-control border border-line bg-cream/60 flex items-center justify-center">
+                        {line.imageUrl ? (
+                          // eslint-disable-next-line @next/next/no-img-element
+                          <img src={line.imageUrl} alt={line.productName} className="h-full w-full object-cover" />
+                        ) : (
+                          <Package className="h-4 w-4 text-ink-muted" aria-hidden="true" />
+                        )}
+                      </div>
+                      <div className="min-w-0">
+                        <div className="font-medium text-ink">{line.productName}</div>
+                        <div className="text-xs text-ink-muted">{line.sku} · {line.label}</div>
+                      </div>
+                    </div>
                   </td>
                   <td className="py-3 pr-3 text-right">{formatINR(line.unitPricePaise)}</td>
                   <td className="py-3 pr-3">
@@ -136,7 +150,19 @@ function ReadOnlyTable({ lines }: { lines: EditorLine[] }) {
       <tbody>
         {lines.map((line) => (
           <tr key={line.variantId} className="border-t border-line">
-            <td className="py-2 pr-3">{line.productName} <span className="text-xs text-ink-muted">{line.sku}</span></td>
+            <td className="py-2 pr-3">
+              <div className="flex items-center gap-2">
+                <div className="h-8 w-8 shrink-0 overflow-hidden rounded-control border border-line bg-cream/60 flex items-center justify-center">
+                  {line.imageUrl ? (
+                    // eslint-disable-next-line @next/next/no-img-element
+                    <img src={line.imageUrl} alt={line.productName} className="h-full w-full object-cover" />
+                  ) : (
+                    <Package className="h-3.5 w-3.5 text-ink-muted" aria-hidden="true" />
+                  )}
+                </div>
+                <span>{line.productName} <span className="text-xs text-ink-muted">{line.sku}</span></span>
+              </div>
+            </td>
             <td className="py-2 pr-3">{line.quantity}</td>
             <td className="py-2 pr-3 text-right">{formatINR(line.discountPaise)}</td>
             <td className="py-2 text-right">{line.lineTotalPaise === null ? '—' : formatINR(line.lineTotalPaise)}</td>

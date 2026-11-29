@@ -1,6 +1,7 @@
 import Link from 'next/link';
 import { AlertTriangle, CheckCircle2, Gauge, Layers, PackagePlus, ShieldCheck } from 'lucide-react';
 import { PageHeader } from '@/components/owner/page-header';
+import { PdfExportTrigger } from '@/components/owner/pdf-export-trigger';
 import { CapacityRequestForm } from '@/components/owner/capacity-request-form';
 import { requireOwner } from '@/lib/services/owner';
 import { getStoreEntitlementSnapshot, listCapacityRequests, type ResourceUsageMetric } from '@/lib/services/addons-and-limits';
@@ -122,9 +123,14 @@ export default async function OwnerUsagePage() {
         title="Usage & Limits"
         description="Live resource consumption, plan allowances, active add-ons, and capacity requests for your showroom."
         actions={
-          <a href="#request-capacity" className="inline-flex items-center gap-1.5 rounded-control bg-burgundy px-4 py-2 text-xs font-semibold text-cream hover:bg-burgundy-deep">
-            <PackagePlus className="h-3.5 w-3.5" /> Request Capacity
-          </a>
+          <div className="flex flex-wrap items-center gap-2">
+            {snapshot.enabledFeatures.has('pdf_exports') || snapshot.enabledFeatures.has('reports') ? (
+              <PdfExportTrigger module="usage" label="Export PDF" />
+            ) : null}
+            <a href="#request-capacity" className="inline-flex items-center gap-1.5 rounded-control bg-burgundy px-4 py-2 text-xs font-semibold text-cream hover:bg-burgundy-deep">
+              <PackagePlus className="h-3.5 w-3.5" /> Request Capacity
+            </a>
+          </div>
         }
       />
 

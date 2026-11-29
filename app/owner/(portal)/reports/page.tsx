@@ -1,5 +1,6 @@
 import Link from 'next/link';
 import { PageHeader } from '@/components/owner/page-header';
+import { PdfExportTrigger } from '@/components/owner/pdf-export-trigger';
 import { buttonClass } from '@/components/ui/button';
 import { EmptyState } from '@/components/ui/empty-state';
 import { StatusBadge } from '@/components/ui/status-badge';
@@ -80,6 +81,7 @@ export default async function OwnerReportsPage({ searchParams }: { searchParams:
 
   const exportLinks = (
     <>
+      <PdfExportTrigger module="reports" label="Sales PDF" />
       <Link className={buttonClass('secondary')} href={`/owner/reports/export?type=orders&${exportQuery}`}>Orders CSV</Link>
       <Link className={buttonClass('secondary')} href={`/owner/reports/export?type=products&${exportQuery}`}>Products CSV</Link>
       <Link className={buttonClass('secondary')} href={`/owner/reports/export?type=trend&${exportQuery}`}>Trend CSV</Link>

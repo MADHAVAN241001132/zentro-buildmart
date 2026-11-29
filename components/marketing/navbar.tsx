@@ -3,6 +3,7 @@
 import Link from 'next/link';
 import { useState, useEffect, useRef } from 'react';
 import { ZentroLogo } from '@/components/ui/zentro-logo';
+import type { PlatformCmsConfig } from '@/lib/cms/landing-cms';
 import {
   Menu,
   X,
@@ -25,11 +26,18 @@ const NAV_LINKS = [
   { label: 'Contact Us', href: '#contact-us' },
 ];
 
-export function MarketingNavbar() {
+export function MarketingNavbar({ cms }: { cms?: PlatformCmsConfig }) {
   const [scrolled, setScrolled] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
   const [loginDropdownOpen, setLoginDropdownOpen] = useState(false);
   const dropdownRef = useRef<HTMLDivElement>(null);
+
+  const visibleLinks = cms
+    ? cms.navbar.links.filter((l) => l.visible)
+    : NAV_LINKS;
+  const logoUrl = cms?.branding.zentroBuildmartLogoUrl;
+  const platformName = cms?.branding.platformName || 'ZENTRO BuildMart';
+  const platformTagline = cms?.branding.platformTagline || 'A Product by ZENTRO Networks';
 
   useEffect(() => {
     const handleScroll = () => {
@@ -60,20 +68,25 @@ export function MarketingNavbar() {
       <div className="mx-auto flex max-w-7xl items-center justify-between px-4 sm:px-6 lg:px-8">
         {/* Brand identity */}
         <Link href="#home" className="flex items-center gap-3 group">
-          <ZentroLogo size={40} className="rounded-lg shadow-md transition-transform group-hover:scale-105" />
+          {logoUrl ? (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img src={logoUrl} alt={platformName} className="h-10 w-10 rounded-lg bg-white/10 object-contain p-0.5 shadow-md" />
+          ) : (
+            <ZentroLogo size={40} className="rounded-lg shadow-md transition-transform group-hover:scale-105" />
+          )}
           <div className="flex flex-col">
             <span className="font-display text-lg font-bold tracking-tight text-[#FFF4E6] group-hover:text-[#C9A45C] transition-colors">
-              ZENTRO BuildMart
+              {platformName}
             </span>
             <span className="text-[10px] font-semibold tracking-wider uppercase text-[#C9A45C]">
-              A Product by ZENTRO Networks
+              {platformTagline}
             </span>
           </div>
         </Link>
 
         {/* Desktop Navigation links */}
         <nav className="hidden xl:flex items-center gap-6">
-          {NAV_LINKS.map((link) => (
+          {visibleLinks.map((link) => (
             <a
               key={link.label}
               href={link.href}

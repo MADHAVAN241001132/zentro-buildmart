@@ -227,6 +227,7 @@ function drawFooters(doc: PDFDocument, regular: PDFFont) {
   pages.forEach((page, index) => {
     page.drawLine({ start: { x: MARGIN, y: 50 }, end: { x: RIGHT, y: 50 }, thickness: 0.5, color: GOLD });
     text(page, 'This quotation is an offer to supply, not a tax invoice. Prices are not binding until converted to an order.', MARGIN, 38, 7.5, regular, MUTED);
+    text(page, 'Powered by ZENTRO Networks', MARGIN, 26, 7.5, regular, MUTED);
     text(page, `Page ${index + 1} of ${pages.length}`, RIGHT, 38, 7.5, regular, MUTED, 'right');
   });
 }

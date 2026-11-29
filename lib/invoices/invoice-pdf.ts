@@ -302,6 +302,7 @@ function drawFooters(doc: PDFDocument, regular: PDFFont) {
   pages.forEach((page, index) => {
     page.drawLine({ start: { x: MARGIN, y: 44 }, end: { x: RIGHT, y: 44 }, thickness: 0.6, color: GOLD });
     text(page, 'This is a computer-generated tax invoice. Refunds follow the store\'s refund policy.', MARGIN, 32, 7.5, regular, MUTED);
+    text(page, 'Powered by ZENTRO Networks', MARGIN, 20, 7.5, regular, MUTED);
     text(page, `Page ${index + 1} of ${pages.length}`, RIGHT, 32, 7.5, regular, MUTED, 'right');
   });
 }

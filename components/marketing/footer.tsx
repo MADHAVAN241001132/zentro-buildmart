@@ -1,8 +1,18 @@
 import Link from 'next/link';
 import { ZentroLogo } from '@/components/ui/zentro-logo';
+import type { PlatformCmsConfig } from '@/lib/cms/landing-cms';
 
-export function MarketingFooter() {
+export function MarketingFooter({ cms }: { cms?: PlatformCmsConfig }) {
   const currentYear = new Date().getFullYear();
+  const logoUrl = cms?.branding.footerLogoUrl || cms?.branding.zentroBuildmartLogoUrl;
+  const platformName = cms?.branding.platformName || 'ZENTRO BuildMart';
+  const platformTagline = cms?.branding.platformTagline || 'A Product by ZENTRO Networks';
+  const companyInfo =
+    cms?.sections.footer.companyInfo ||
+    'Connecting physical showrooms with intelligent digital retail experiences. Purpose-built for tiles, sanitaryware, steel doors, plumbing and construction materials.';
+  const phone = cms?.branding.contactPhone || '+91 63813 37271';
+  const email = cms?.branding.contactEmail || 'zentronetworks@gmail.com';
+  const tagline = cms?.branding.footerTagline || 'Connect. Create. Conquer.';
 
   return (
     <footer className="border-t border-[#C9A45C]/20 bg-[#45081C] text-[#FFF4E6] pt-16 pb-12">
@@ -14,19 +24,24 @@ export function MarketingFooter() {
           {/* Brand Bio */}
           <div className="lg:col-span-2 flex flex-col gap-4">
             <Link href="#home" className="flex items-center gap-3 group">
-              <ZentroLogo size={40} className="rounded-lg shadow-md" />
+              {logoUrl ? (
+                // eslint-disable-next-line @next/next/no-img-element
+                <img src={logoUrl} alt={platformName} className="h-10 w-10 rounded-lg bg-white/10 object-contain p-0.5 shadow-md" />
+              ) : (
+                <ZentroLogo size={40} className="rounded-lg shadow-md" />
+              )}
               <div className="flex flex-col">
                 <span className="font-display text-lg font-bold tracking-tight text-[#FFF4E6]">
-                  ZENTRO BuildMart
+                  {platformName}
                 </span>
                 <span className="text-[10px] font-semibold tracking-wider uppercase text-[#C9A45C]">
-                  A Product by ZENTRO Networks
+                  {platformTagline}
                 </span>
               </div>
             </Link>
 
             <p className="mt-2 text-xs text-[#FFF4E6]/75 leading-relaxed max-w-sm">
-              Connecting physical showrooms with intelligent digital retail experiences. Purpose-built for tiles, sanitaryware, steel doors, plumbing and construction materials.
+              {companyInfo}
             </p>
 
             <div className="mt-2">
@@ -34,11 +49,11 @@ export function MarketingFooter() {
                 Direct Contact
               </span>
               <div className="mt-1 flex flex-col gap-1 text-xs text-[#FFF4E6]/85">
-                <a href="tel:+916381337271" className="hover:text-[#C9A45C] transition-colors">
-                  +91 63813 37271
+                <a href={`tel:${phone.replace(/[^+\d]/g, '')}`} className="hover:text-[#C9A45C] transition-colors">
+                  {phone}
                 </a>
-                <a href="mailto:zentronetworks@gmail.com" className="hover:text-[#C9A45C] transition-colors">
-                  zentronetworks@gmail.com
+                <a href={`mailto:${email}`} className="hover:text-[#C9A45C] transition-colors">
+                  {email}
                 </a>
               </div>
             </div>
@@ -48,7 +63,7 @@ export function MarketingFooter() {
                 Brand Tagline
               </span>
               <p className="font-display text-sm font-bold text-[#FFF4E6] mt-0.5">
-                Connect. Create. Conquer.
+                {tagline}
               </p>
             </div>
           </div>

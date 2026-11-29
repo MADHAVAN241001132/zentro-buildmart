@@ -17,7 +17,7 @@ export default async function PosInvoicePage({ params }: { params: Promise<{ ord
   if (!uuidSchema.safeParse(orderId).success) notFound();
 
   const supabase = await createSupabaseServerClient();
-  const [{ data: order }, { data: items }] = await Promise.all([
+  const [{ data: order }, { data: items }, { data: store }] = await Promise.all([
     supabase
       .from('orders')
       .select('id, order_number, channel, created_at, customer_name, customer_mobile, payment_method, payment_status, order_status, subtotal_paise, discount_paise, taxable_paise, tax_paise, total_paise, invoices(invoice_number, invoice_date)')
@@ -27,6 +27,11 @@ export default async function PosInvoicePage({ params }: { params: Promise<{ ord
       .from('order_items')
       .select('product_name_snapshot, variant_label_snapshot, sku_snapshot, hsn_code_snapshot, quantity, unit_price_paise, discount_paise, gst_rate_bps, taxable_paise, tax_paise, line_total_paise')
       .eq('order_id', orderId),
+    supabase
+      .from('stores')
+      .select('name, logo_url, address_line, city, state, pincode, phone, email, gstin')
+      .eq('id', owner.storeId)
+      .maybeSingle(),
   ]);
   if (!order || order.channel !== 'pos') notFound();
 
@@ -55,9 +60,25 @@ export default async function PosInvoicePage({ params }: { params: Promise<{ ord
 
       <article className="grid gap-6 rounded-card border border-line bg-card p-8 print:border-0 print:p-0">
         <header className="flex flex-wrap justify-between gap-4 border-b border-line pb-4">
-          <div>
-            <h2 className="font-display text-2xl text-burgundy">{owner.storeName}</h2>
-            <p className="text-sm text-ink-muted">Tax invoice</p>
+          <div className="flex items-start gap-3">
+            {store?.logo_url ? (
+              // eslint-disable-next-line @next/next/no-img-element
+              <img src={store.logo_url} alt={store.name ?? owner.storeName} className="h-14 w-14 rounded-control border border-line bg-white object-contain p-1" />
+            ) : null}
+            <div>
+              <h2 className="font-display text-2xl text-burgundy">{store?.name ?? owner.storeName}</h2>
+              <p className="text-xs font-semibold uppercase tracking-wide text-gold">Tax Invoice</p>
+              {store?.address_line || store?.city ? (
+                <p className="mt-1 text-xs text-ink-muted">
+                  {[store.address_line, store.city, store.state, store.pincode].filter(Boolean).join(', ')}
+                </p>
+              ) : null}
+              <p className="text-xs text-ink-muted">
+                {[store?.phone ? `Tel: ${store.phone}` : null, store?.email, store?.gstin ? `GSTIN: ${store.gstin}` : null]
+                  .filter(Boolean)
+                  .join(' · ')}
+              </p>
+            </div>
           </div>
           <dl className="grid grid-cols-[auto_auto] gap-x-4 gap-y-1 text-sm">
             <dt className="text-ink-muted">Order</dt><dd>{order.order_number}</dd>
@@ -117,6 +138,10 @@ export default async function PosInvoicePage({ params }: { params: Promise<{ ord
           <dt className="border-t border-line pt-2 font-semibold text-burgundy">Total</dt>
           <dd className="border-t border-line pt-2 text-right font-semibold text-burgundy">{formatINR(order.total_paise)}</dd>
         </dl>
+
+        <footer className="border-t border-line pt-3 text-center text-[11px] text-ink-muted">
+          Powered by ZENTRO Networks
+        </footer>
       </article>
     </div>
   );

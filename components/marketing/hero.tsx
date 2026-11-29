@@ -1,5 +1,6 @@
 import Link from 'next/link';
 import Image from 'next/image';
+import type { PlatformCmsConfig } from '@/lib/cms/landing-cms';
 import {
   Sparkles,
   ArrowRight,
@@ -11,7 +12,27 @@ import {
   Layers,
 } from 'lucide-react';
 
-export function MarketingHero() {
+export function MarketingHero({ cms }: { cms?: PlatformCmsConfig }) {
+  const h = cms?.sections.hero;
+  const badgeText = h?.badgeText || 'A PRODUCT BY ZENTRO NETWORKS';
+  const mainHeading = h?.mainHeading || 'Transform Your Showroom.';
+  const highlightedText = h?.highlightedText || 'Redefine the Shopping Experience.';
+  const secondaryHeading = h?.secondaryHeading || 'One Scan. Endless Possibilities.';
+  const desc1 =
+    h?.description1 ||
+    'ZENTRO BuildMart is an intelligent digital retail platform designed exclusively for construction material retailers, tile showrooms, sanitaryware stores, steel door dealers, plumbing suppliers and home improvement businesses.';
+  const desc2 =
+    h?.description2 ||
+    'From scanning a QR code to exploring products, comparing specifications, building a cart and completing a purchase, BuildMart brings your entire showroom into your customer’s hands.';
+  const desc3 =
+    h?.description3 ||
+    'Empower your customers with smarter shopping experiences and your business with centralized digital operations — all within one connected platform.';
+  const primaryText = h?.primaryButtonText || 'Explore Live Demo';
+  const primaryHref = h?.primaryButtonHref || '/store/zentro-buildmart-showroom';
+  const secondaryText = h?.secondaryButtonText || 'Request a Business Demo';
+  const secondaryHref = h?.secondaryButtonHref || '#contact';
+  const heroImg = h?.desktopBannerImageUrl || h?.bannerImageUrl || '/images/showroom-hero.webp';
+
   return (
     <section id="home" className="relative overflow-hidden bg-gradient-to-b from-[#45081C] via-[#6A0D2A] to-[#45081C] pt-32 pb-24 text-[#FFF4E6]">
       {/* Decorative background glows */}
@@ -28,51 +49,45 @@ export function MarketingHero() {
             <div className="inline-flex items-center gap-2 rounded-full border border-[#C9A45C]/40 bg-[#45081C]/80 px-4 py-1.5 backdrop-blur-md shadow-sm">
               <span className="h-2 w-2 rounded-full bg-[#C9A45C] animate-pulse" />
               <span className="text-[11px] font-bold uppercase tracking-[0.2em] text-[#C9A45C]">
-                A PRODUCT BY ZENTRO NETWORKS
+                {badgeText}
               </span>
             </div>
 
             {/* Main Heading */}
             <h1 className="font-display text-4xl sm:text-5xl lg:text-6xl font-bold leading-[1.12] tracking-tight text-[#FFF4E6]">
-              Transform Your Showroom.{' '}
+              {mainHeading}{' '}
               <span className="bg-gradient-to-r from-[#C9A45C] via-[#FFF4E6] to-[#C9A45C] bg-clip-text text-transparent">
-                Redefine the Shopping Experience.
+                {highlightedText}
               </span>
             </h1>
 
             {/* Supporting Headline */}
             <p className="font-display text-xl sm:text-2xl font-semibold text-[#C9A45C] tracking-wide">
-              One Scan. Endless Possibilities.
+              {secondaryHeading}
             </p>
 
             {/* Descriptions */}
             <div className="grid gap-3 text-sm sm:text-base leading-relaxed text-[#FFF4E6]/85 max-w-2xl">
-              <p>
-                ZENTRO BuildMart is an intelligent digital retail platform designed exclusively for construction material retailers, tile showrooms, sanitaryware stores, steel door dealers, plumbing suppliers and home improvement businesses.
-              </p>
-              <p>
-                From scanning a QR code to exploring products, comparing specifications, building a cart and completing a purchase, BuildMart brings your entire showroom into your customer&apos;s hands.
-              </p>
-              <p className="font-medium text-[#FFF4E6]">
-                Empower your customers with smarter shopping experiences and your business with centralized digital operations — all within one connected platform.
-              </p>
+              <p>{desc1}</p>
+              <p>{desc2}</p>
+              <p className="font-medium text-[#FFF4E6]">{desc3}</p>
             </div>
 
             {/* CTAs */}
             <div className="flex flex-wrap items-center gap-4 pt-2">
               <Link
-                href="/store/zentro-buildmart-showroom"
+                href={primaryHref}
                 className="flex items-center gap-2 rounded-xl bg-gradient-to-r from-[#C9A45C] to-[#B38D46] px-6 py-3.5 text-sm font-bold text-[#45081C] shadow-xl hover:brightness-110 active:scale-95 transition-all"
               >
                 <Sparkles className="h-4 w-4" />
-                <span>Explore Live Demo</span>
+                <span>{primaryText}</span>
               </Link>
 
               <a
-                href="#contact"
+                href={secondaryHref}
                 className="flex items-center gap-2 rounded-xl border border-[#C9A45C]/50 bg-[#45081C]/60 px-6 py-3.5 text-sm font-semibold text-[#FFF4E6] backdrop-blur-md hover:bg-[#6A0D2A] hover:border-[#C9A45C] active:scale-95 transition-all"
               >
-                <span>Request a Business Demo</span>
+                <span>{secondaryText}</span>
                 <ArrowRight className="h-4 w-4 text-[#C9A45C]" />
               </a>
             </div>
@@ -109,13 +124,22 @@ export function MarketingHero() {
               
               {/* Showroom hero image */}
               <div className="relative aspect-[16/10] overflow-hidden rounded-xl border border-[#C9A45C]/20">
-                <Image
-                  src="/images/showroom-hero.webp"
-                  alt="ZENTRO BuildMart Luxury Showroom Digital Experience"
-                  fill
-                  priority
-                  className="object-cover"
-                />
+                {heroImg.startsWith('http') ? (
+                  // eslint-disable-next-line @next/next/no-img-element
+                  <img
+                    src={heroImg}
+                    alt="ZENTRO BuildMart Luxury Showroom Digital Experience"
+                    className="h-full w-full object-cover"
+                  />
+                ) : (
+                  <Image
+                    src={heroImg}
+                    alt="ZENTRO BuildMart Luxury Showroom Digital Experience"
+                    fill
+                    priority
+                    className="object-cover"
+                  />
+                )}
                 <div className="absolute inset-0 bg-gradient-to-t from-[#45081C] via-transparent to-transparent opacity-80" />
                 <div className="absolute bottom-3 left-3 right-3 flex items-center justify-between text-xs text-[#FFF4E6]">
                   <span className="font-medium bg-[#45081C]/80 px-2.5 py-1 rounded-md backdrop-blur-sm border border-[#C9A45C]/30">

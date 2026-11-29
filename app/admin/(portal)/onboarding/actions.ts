@@ -5,6 +5,7 @@ import { redirect } from 'next/navigation';
 import { requireAdmin } from '@/lib/services/admin';
 import {
   activateStore,
+  deleteIncompleteOnboarding,
   generateStoreQr,
   loadOnboarding,
   saveBranding,
@@ -153,5 +154,13 @@ export async function activateOnboardingAction(onboardingId: string, _prev: Onbo
   revalidatePath(`/admin/onboarding/${onboardingId}`);
   revalidatePath('/admin/onboarding');
   revalidatePath('/admin/stores');
+  return toState(result);
+}
+
+export async function deleteOnboardingDraftAction(onboardingId: string): Promise<OnboardingState> {
+  const admin = await requireAdmin();
+  if (!UUID.test(onboardingId)) return { ok: false, message: 'Invalid onboarding identifier.' };
+  const result = await deleteIncompleteOnboarding(onboardingId, admin.userId);
+  revalidatePath('/admin/onboarding');
   return toState(result);
 }

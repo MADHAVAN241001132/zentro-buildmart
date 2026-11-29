@@ -2,6 +2,7 @@
 
 import { useState } from 'react';
 import { ChevronDown, Sparkles, HelpCircle } from 'lucide-react';
+import type { PlatformCmsConfig } from '@/lib/cms/landing-cms';
 
 const FAQS = [
   {
@@ -61,8 +62,15 @@ const FAQS = [
   },
 ];
 
-export function MarketingFaq() {
+export function MarketingFaq({ cms }: { cms?: PlatformCmsConfig }) {
   const [openIndex, setOpenIndex] = useState<number | null>(0);
+  const faqItems = cms?.sections.faq.items
+    ? cms.sections.faq.items.filter((i) => i.enabled)
+    : FAQS;
+  const heading = cms?.sections.faq.heading || 'Questions & Answers.';
+  const subheading =
+    cms?.sections.faq.subheading ||
+    'Everything you need to know about ZENTRO BuildMart and our QR-powered showroom platform.';
 
   const toggle = (idx: number) => {
     setOpenIndex(openIndex === idx ? null : idx);
@@ -80,17 +88,17 @@ export function MarketingFaq() {
           </div>
 
           <h2 className="mt-4 font-display text-3xl sm:text-4xl lg:text-5xl font-bold tracking-tight text-[#FFF4E6]">
-            Questions & Answers.
+            {heading}
           </h2>
 
           <p className="mt-4 text-sm sm:text-base text-[#FFF4E6]/80 leading-relaxed">
-            Everything you need to know about ZENTRO BuildMart and our QR-powered showroom platform.
+            {subheading}
           </p>
         </div>
 
-        {/* 11 Accordion Items */}
+        {/* Accordion Items */}
         <div className="mt-14 space-y-3.5">
-          {FAQS.map((faq, idx) => {
+          {faqItems.map((faq, idx) => {
             const isOpen = openIndex === idx;
             return (
               <div
