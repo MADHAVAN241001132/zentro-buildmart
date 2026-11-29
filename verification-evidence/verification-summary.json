@@ -1,0 +1,102 @@
+[
+  {
+    "check": "Guest Storefront: royal-heritage-showroom",
+    "status": "PASS",
+    "detail": "HTTP 200, tpl=royal_heritage, brokenImgs=0, overflow=false/false"
+  },
+  {
+    "check": "Guest Storefront: arctic-living",
+    "status": "PASS",
+    "detail": "HTTP 200, tpl=royal_heritage, brokenImgs=0, overflow=false/false"
+  },
+  {
+    "check": "Guest Storefront: amethyst-interiors",
+    "status": "PASS",
+    "detail": "HTTP 200, tpl=royal_heritage, brokenImgs=0, overflow=false/false"
+  },
+  {
+    "check": "Guest Storefront: coastal-home-studio",
+    "status": "PASS",
+    "detail": "HTTP 200, tpl=royal_heritage, brokenImgs=0, overflow=false/false"
+  },
+  {
+    "check": "Guest Storefront: urban-build-depot",
+    "status": "PASS",
+    "detail": "HTTP 200, tpl=royal_heritage, brokenImgs=0, overflow=false/false"
+  },
+  {
+    "check": "Guest Storefront: forest-living-studio",
+    "status": "PASS",
+    "detail": "HTTP 200, tpl=royal_heritage, brokenImgs=0, overflow=false/false"
+  },
+  {
+    "check": "Guest Storefront: obsidian-luxury-gallery",
+    "status": "PASS",
+    "detail": "HTTP 200, tpl=royal_heritage, brokenImgs=0, overflow=false/false"
+  },
+  {
+    "check": "Guest Storefront: terracotta-home-studio",
+    "status": "PASS",
+    "detail": "HTTP 200, tpl=royal_heritage, brokenImgs=0, overflow=false/false"
+  },
+  {
+    "check": "Owner Login & Dashboard (forest-living-studio)",
+    "status": "PASS",
+    "detail": "Landed at http://localhost:3000/owner"
+  },
+  {
+    "check": "Storefront Studio Preview Modal",
+    "status": "PASS",
+    "detail": "Rendered live iframe preview"
+  },
+  {
+    "check": "PDF Export: catalogue (images=1)",
+    "status": "FAIL",
+    "detail": "HTTP 403"
+  },
+  {
+    "check": "PDF Export: catalogue (images=0)",
+    "status": "FAIL",
+    "detail": "HTTP 403"
+  },
+  {
+    "check": "PDF Export: variants (images=1)",
+    "status": "FAIL",
+    "detail": "HTTP 403"
+  },
+  {
+    "check": "PDF Export: variants (images=0)",
+    "status": "FAIL",
+    "detail": "HTTP 403"
+  },
+  {
+    "check": "PDF Export: inventory (images=1)",
+    "status": "FAIL",
+    "detail": "HTTP 403"
+  },
+  {
+    "check": "PDF Export: inventory (images=0)",
+    "status": "FAIL",
+    "detail": "HTTP 403"
+  },
+  {
+    "check": "PDF Export: prices (images=1)",
+    "status": "FAIL",
+    "detail": "HTTP 403"
+  },
+  {
+    "check": "PDF Export: prices (images=0)",
+    "status": "FAIL",
+    "detail": "HTTP 403"
+  },
+  {
+    "check": "PDF Export: low-stock (images=1)",
+    "status": "FAIL",
+    "detail": "HTTP 403"
+  },
+  {
+    "check": "PDF Export: low-stock (images=0)",
+    "status": "FAIL",
+    "detail": "HTTP 403"
+  }
+]

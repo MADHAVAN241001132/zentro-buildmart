@@ -5,6 +5,7 @@ import { requireOwnerPermission } from '@/lib/services/owner';
 import { listImportBatches } from '@/lib/services/product-import';
 import { listFilterOptions } from '@/lib/services/catalogue-export';
 import { previewImportAction } from './actions';
+import { CatalogueExportForm } from '@/components/owner/catalogue-export-form';
 
 export const dynamic = 'force-dynamic';
 
@@ -69,43 +70,7 @@ export default async function ProductImportPage({ searchParams }: { searchParams
 
       <section className="space-y-3 rounded-card border border-line bg-card p-4">
         <h2 className="font-semibold">Export</h2>
-        <form method="get" action="/owner/products/catalogue-export" className="grid gap-4 md:grid-cols-4">
-          <label className="space-y-1">
-            <span className="text-sm font-medium">Export</span>
-            <select name="kind" defaultValue="catalogue" className="block w-full rounded-md border px-3 py-2 text-sm">
-              <option value="catalogue">Complete catalogue (re-importable)</option>
-              <option value="variants">Variants</option>
-              <option value="inventory">Inventory</option>
-              <option value="prices">Price list</option>
-              <option value="low-stock">Low stock</option>
-            </select>
-          </label>
-          <label className="space-y-1">
-            <span className="text-sm font-medium">Category</span>
-            <select name="category" defaultValue="" className="block w-full rounded-md border px-3 py-2 text-sm">
-              <option value="">All categories</option>
-              {filters.categories.map((c) => <option key={c.slug} value={c.slug}>{c.name}</option>)}
-            </select>
-          </label>
-          <label className="space-y-1">
-            <span className="text-sm font-medium">Brand</span>
-            <select name="brand" defaultValue="" className="block w-full rounded-md border px-3 py-2 text-sm">
-              <option value="">All brands</option>
-              {filters.brands.map((b) => <option key={b.slug} value={b.slug}>{b.name}</option>)}
-            </select>
-          </label>
-          <label className="space-y-1">
-            <span className="text-sm font-medium">Format</span>
-            <select name="format" defaultValue="xlsx" className="block w-full rounded-md border px-3 py-2 text-sm">
-              <option value="xlsx">Excel</option>
-              <option value="csv">CSV</option>
-            </select>
-          </label>
-          <div className="md:col-span-4">
-            <Button type="submit" variant="secondary">Download export</Button>
-            <p className="mt-2 text-xs text-ink/70">Exports are limited to 10,000 variant rows. Filter larger catalogues by category or brand.</p>
-          </div>
-        </form>
+        <CatalogueExportForm categories={filters.categories} brands={filters.brands} />
       </section>
 
       <section className="space-y-3">

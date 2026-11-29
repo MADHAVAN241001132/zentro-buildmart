@@ -1,0 +1,109 @@
+{
+  "generatedAt": "2026-11-29T22:32:35.854Z",
+  "stores": [
+    {
+      "storeName": "Royal Heritage Showroom",
+      "slug": "royal-heritage-showroom",
+      "templateId": "royal_heritage",
+      "guestUrl": "http://localhost:3000/store/royal-heritage-showroom",
+      "ownerLoginUrl": "http://localhost:3000/owner/login",
+      "ownerEmail": "owner.royal@zentrobuildmart.local",
+      "temporaryPassword": "(Already existed — unchanged)",
+      "dashboardTheme": "royal_heritage",
+      "qrUrl": "http://localhost:3000/store/royal-heritage-showroom",
+      "categoriesCount": 5,
+      "productsCount": 12
+    },
+    {
+      "storeName": "Arctic Living",
+      "slug": "arctic-living",
+      "templateId": "arctic_luxe",
+      "guestUrl": "http://localhost:3000/store/arctic-living",
+      "ownerLoginUrl": "http://localhost:3000/owner/login",
+      "ownerEmail": "owner.arctic@zentrobuildmart.local",
+      "temporaryPassword": "(Already existed — unchanged)",
+      "dashboardTheme": "arctic_luxe",
+      "qrUrl": "http://localhost:3000/store/arctic-living",
+      "categoriesCount": 5,
+      "productsCount": 12
+    },
+    {
+      "storeName": "Amethyst Interiors",
+      "slug": "amethyst-interiors",
+      "templateId": "amethyst_royale",
+      "guestUrl": "http://localhost:3000/store/amethyst-interiors",
+      "ownerLoginUrl": "http://localhost:3000/owner/login",
+      "ownerEmail": "owner.amethyst@zentrobuildmart.local",
+      "temporaryPassword": "(Already existed — unchanged)",
+      "dashboardTheme": "amethyst_royale",
+      "qrUrl": "http://localhost:3000/store/amethyst-interiors",
+      "categoriesCount": 5,
+      "productsCount": 12
+    },
+    {
+      "storeName": "Coastal Home Studio",
+      "slug": "coastal-home-studio",
+      "templateId": "coastal_atelier",
+      "guestUrl": "http://localhost:3000/store/coastal-home-studio",
+      "ownerLoginUrl": "http://localhost:3000/owner/login",
+      "ownerEmail": "owner.coastal@zentrobuildmart.local",
+      "temporaryPassword": "(Already existed — unchanged)",
+      "dashboardTheme": "coastal_atelier",
+      "qrUrl": "http://localhost:3000/store/coastal-home-studio",
+      "categoriesCount": 5,
+      "productsCount": 12
+    },
+    {
+      "storeName": "Urban Build Depot",
+      "slug": "urban-build-depot",
+      "templateId": "urban_edge",
+      "guestUrl": "http://localhost:3000/store/urban-build-depot",
+      "ownerLoginUrl": "http://localhost:3000/owner/login",
+      "ownerEmail": "owner.urban@zentrobuildmart.local",
+      "temporaryPassword": "(Already existed — unchanged)",
+      "dashboardTheme": "urban_edge",
+      "qrUrl": "http://localhost:3000/store/urban-build-depot",
+      "categoriesCount": 5,
+      "productsCount": 12
+    },
+    {
+      "storeName": "Forest Living Studio",
+      "slug": "forest-living-studio",
+      "templateId": "forest_signature",
+      "guestUrl": "http://localhost:3000/store/forest-living-studio",
+      "ownerLoginUrl": "http://localhost:3000/owner/login",
+      "ownerEmail": "owner.forest@zentrobuildmart.local",
+      "temporaryPassword": "Znt!gzaHwh1l9A",
+      "dashboardTheme": "forest_signature",
+      "qrUrl": "http://localhost:3000/store/forest-living-studio",
+      "categoriesCount": 5,
+      "productsCount": 12
+    },
+    {
+      "storeName": "Obsidian Luxury Gallery",
+      "slug": "obsidian-luxury-gallery",
+      "templateId": "obsidian_prestige",
+      "guestUrl": "http://localhost:3000/store/obsidian-luxury-gallery",
+      "ownerLoginUrl": "http://localhost:3000/owner/login",
+      "ownerEmail": "owner.obsidian@zentrobuildmart.local",
+      "temporaryPassword": "Znt!2Ft2YOMH9A",
+      "dashboardTheme": "obsidian_prestige",
+      "qrUrl": "http://localhost:3000/store/obsidian-luxury-gallery",
+      "categoriesCount": 5,
+      "productsCount": 12
+    },
+    {
+      "storeName": "Terracotta Home Studio",
+      "slug": "terracotta-home-studio",
+      "templateId": "terracotta_studio",
+      "guestUrl": "http://localhost:3000/store/terracotta-home-studio",
+      "ownerLoginUrl": "http://localhost:3000/owner/login",
+      "ownerEmail": "owner.terracotta@zentrobuildmart.local",
+      "temporaryPassword": "Znt!8Kt0eiO99A",
+      "dashboardTheme": "terracotta_studio",
+      "qrUrl": "http://localhost:3000/store/terracotta-home-studio",
+      "categoriesCount": 5,
+      "productsCount": 12
+    }
+  ]
+}

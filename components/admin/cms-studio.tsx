@@ -10,8 +10,11 @@ import {
   EyeOff,
   History,
   Image as ImageIcon,
+  Maximize2,
+  Minimize2,
   Monitor,
   Plus,
+  RefreshCw,
   RotateCcw,
   Save,
   Smartphone,
@@ -150,6 +153,8 @@ export function CmsStudio({
   const [activeTarget, setActiveTarget] = useState<ActiveTarget>('hero');
   const [feedback, setFeedback] = useState<{ ok: boolean; message: string } | null>(null);
   const [previewViewport, setPreviewViewport] = useState<'desktop' | 'tablet' | 'mobile' | null>(null);
+  const [previewFullscreen, setPreviewFullscreen] = useState(false);
+  const [previewNonce, setPreviewNonce] = useState(0);
   const [pending, startTransition] = useTransition();
 
   const runAction = (fn: () => Promise<{ ok: boolean; message: string }>) => {
@@ -161,14 +166,27 @@ export function CmsStudio({
     });
   };
 
+  const pushLivePreviewState = async () => {
+    const res = await fetch('/api/admin/cms/preview', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(config),
+    });
+    if (!res.ok) {
+      const body = await res.json().catch(() => ({}));
+      throw new Error((body as { error?: string }).error || 'Could not update live preview');
+    }
+    setPreviewNonce((n) => n + 1);
+  };
+
   const handlePreview = (viewport: 'desktop' | 'tablet' | 'mobile') => {
     setFeedback(null);
     startTransition(async () => {
-      const res = await saveCmsDraftAction(config);
-      if (res.ok) {
+      try {
+        await pushLivePreviewState();
         setPreviewViewport(viewport);
-      } else {
-        setFeedback(res);
+      } catch (err) {
+        setFeedback({ ok: false, message: err instanceof Error ? err.message : 'Preview failed' });
       }
     });
   };
@@ -334,45 +352,85 @@ export function CmsStudio({
     </div>
   );
 
+  const previewWidthMap = { desktop: 1440, tablet: 768, mobile: 390 } as const;
   const previewModal = previewViewport ? (
-    <div className="fixed inset-0 z-50 flex flex-col bg-black/70 p-3 sm:p-6">
-      <div className="mx-auto flex w-full max-w-6xl items-center justify-between rounded-t-card bg-burgundy px-4 py-3 text-cream">
-        <div className="flex items-center gap-2 text-sm font-semibold">
-          <span>Draft Preview ({previewViewport})</span>
-          <div className="ml-3 flex gap-1">
+    <div className={`fixed inset-0 z-50 flex flex-col bg-black/75 backdrop-blur-xs ${previewFullscreen ? 'p-0' : 'p-2 sm:p-5'}`}>
+      <div className={`mx-auto flex w-full items-center justify-between bg-burgundy px-4 py-2.5 text-cream ${previewFullscreen ? 'max-w-none rounded-none' : 'max-w-[1520px] rounded-t-card'}`}>
+        <div className="flex flex-wrap items-center gap-2 text-sm font-semibold">
+          <span>Live Landing Preview</span>
+          <span className="rounded-full bg-white/15 px-2 py-0.5 text-[11px] font-medium text-gold">
+            {previewViewport.toUpperCase()} · {previewWidthMap[previewViewport]}px
+          </span>
+          <div className="ml-2 flex gap-1">
             {(['desktop', 'tablet', 'mobile'] as const).map((vp) => (
               <button
                 key={vp}
                 type="button"
                 onClick={() => setPreviewViewport(vp)}
                 className={`rounded-control px-2.5 py-1 text-xs capitalize ${
-                  previewViewport === vp ? 'bg-gold text-burgundy-deep font-bold' : 'bg-white/10 text-cream'
+                  previewViewport === vp ? 'bg-gold text-burgundy-deep font-bold' : 'bg-white/10 text-cream hover:bg-white/20'
                 }`}
               >
-                {vp}
+                {vp} ({previewWidthMap[vp]}px)
               </button>
             ))}
           </div>
         </div>
-        <button
-          type="button"
-          onClick={() => setPreviewViewport(null)}
-          className="rounded-control bg-white/10 p-1.5 hover:bg-white/20"
-        >
-          <X className="h-4 w-4" />
-        </button>
+        <div className="flex items-center gap-1.5">
+          <button
+            type="button"
+            disabled={pending}
+            onClick={() => handlePreview(previewViewport)}
+            title="Refresh preview with latest editor changes"
+            aria-label="Refresh preview"
+            className="inline-flex items-center gap-1 rounded-control bg-white/10 px-2.5 py-1.5 text-xs font-semibold hover:bg-white/20"
+          >
+            <RefreshCw className="h-3.5 w-3.5" />
+            <span className="hidden sm:inline">Refresh</span>
+          </button>
+          <button
+            type="button"
+            onClick={() => setPreviewFullscreen((f) => !f)}
+            title={previewFullscreen ? 'Exit fullscreen' : 'Fullscreen preview'}
+            aria-label={previewFullscreen ? 'Exit fullscreen' : 'Fullscreen preview'}
+            className="rounded-control bg-white/10 p-1.5 hover:bg-white/20"
+          >
+            {previewFullscreen ? <Minimize2 className="h-4 w-4" /> : <Maximize2 className="h-4 w-4" />}
+          </button>
+          <button
+            type="button"
+            onClick={() => {
+              setPreviewViewport(null);
+              setPreviewFullscreen(false);
+            }}
+            aria-label="Close preview"
+            className="rounded-control bg-white/10 p-1.5 hover:bg-white/20"
+          >
+            <X className="h-4 w-4" />
+          </button>
+        </div>
       </div>
-      <div className="mx-auto flex flex-1 w-full max-w-6xl justify-center overflow-auto rounded-b-card bg-neutral-900 p-4">
-        <iframe
-          title="Landing Page Draft Preview"
-          src="/?preview=cms"
+      <div className={`mx-auto flex flex-1 w-full justify-center overflow-auto bg-neutral-900 p-3 sm:p-4 ${previewFullscreen ? 'max-w-none rounded-none' : 'max-w-[1520px] rounded-b-card'}`}>
+        <div
+          className="h-full shrink-0 overflow-hidden rounded-lg border border-gold/40 bg-white shadow-2xl transition-all duration-200"
           style={{
-            width: previewViewport === 'mobile' ? '375px' : previewViewport === 'tablet' ? '768px' : '100%',
-            height: '100%',
+            width: `${previewWidthMap[previewViewport]}px`,
+            maxWidth: '100%',
             minHeight: '72vh',
           }}
-          className="rounded-lg border border-gold/40 bg-white shadow-2xl transition-all"
-        />
+        >
+          <iframe
+            key={`cms-preview-${previewNonce}`}
+            title={`Landing Page Live Preview (${previewViewport})`}
+            src={`/?preview=cms&live=1&v=${previewNonce}`}
+            style={{
+              width: `${previewWidthMap[previewViewport]}px`,
+              height: '100%',
+              minHeight: '72vh',
+            }}
+            className="border-0 bg-white"
+          />
+        </div>
       </div>
     </div>
   ) : null;

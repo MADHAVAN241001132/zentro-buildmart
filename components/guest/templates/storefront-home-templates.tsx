@@ -1,6 +1,22 @@
 import Image from 'next/image';
 import Link from 'next/link';
-import { ArrowRight, Calculator, Camera, CheckCircle2, Grid3X3, Search, ShieldCheck, Sparkles, Truck } from 'lucide-react';
+import {
+  ArrowRight,
+  Award,
+  BadgeCheck,
+  Calculator,
+  Camera,
+  CheckCircle2,
+  ChevronRight,
+  Grid3X3,
+  Headphones,
+  Leaf,
+  PackageCheck,
+  Search,
+  ShieldCheck,
+  Sparkles,
+  Truck,
+} from 'lucide-react';
 import { ProductCard } from '@/components/guest/product-card';
 import { RemoteImage } from '@/components/guest/remote-image';
 import { EmptyState } from '@/components/ui/empty-state';
@@ -147,13 +163,16 @@ export async function StorefrontHomeTemplate(props: StorefrontHomeProps) {
     </div>
   );
 
-  // 1. ROYAL HERITAGE (Default — preserves original Burgundy/Cream/Gold layout)
+  // 1. ROYAL HERITAGE (Default — preserves original Burgundy/Cream/Gold layout with refined trust badges & gold accents)
   if (templateId === 'royal_heritage') {
     return (
       <div className="flex flex-col gap-12">
         <section className="relative grid gap-6 overflow-hidden rounded-card bg-gradient-to-br from-burgundy-deep via-burgundy to-burgundy-deep px-4 py-6 text-on-primary shadow-hover sm:px-6 sm:py-8 md:grid-cols-[1.15fr_1fr] md:items-center md:gap-8 md:px-10 md:py-12">
           <div className="grid gap-4">
-            <p className="text-xs font-semibold uppercase tracking-[0.25em] text-gold">{t('home.eyebrow')}</p>
+            <p className="inline-flex w-fit items-center gap-1.5 text-xs font-semibold uppercase tracking-[0.25em] text-gold">
+              <Award className="h-3.5 w-3.5" aria-hidden />
+              {t('home.eyebrow')}
+            </p>
             <h1 className="font-display text-3xl leading-tight [overflow-wrap:anywhere] sm:text-4xl lg:text-5xl">
               {t('home.welcome', { name: store.name })}
             </h1>
@@ -164,6 +183,11 @@ export async function StorefrontHomeTemplate(props: StorefrontHomeProps) {
               'inline-flex min-h-[44px] items-center justify-center rounded-control bg-gold px-5 py-2.5 text-sm font-semibold text-on-accent transition hover:brightness-105',
               'inline-flex min-h-[44px] items-center justify-center rounded-control border border-on-primary/40 px-5 py-2.5 text-sm font-semibold text-on-primary transition hover:bg-white/10',
             )}
+            <div className="mt-2 flex flex-wrap gap-x-6 gap-y-2 border-t border-gold/25 pt-3 text-xs text-on-primary/90">
+              <span className="inline-flex items-center gap-1.5"><Truck className="h-3.5 w-3.5 text-gold" /> Fast Delivery</span>
+              <span className="inline-flex items-center gap-1.5"><ShieldCheck className="h-3.5 w-3.5 text-gold" /> Genuine Products</span>
+              <span className="inline-flex items-center gap-1.5"><Headphones className="h-3.5 w-3.5 text-gold" /> Expert Support</span>
+            </div>
           </div>
           <div className="w-full overflow-hidden rounded-card border border-gold/40 bg-burgundy-deep/40 shadow-rest">
             <HeroVisual store={store} darkOverlay />
@@ -171,7 +195,10 @@ export async function StorefrontHomeTemplate(props: StorefrontHomeProps) {
         </section>
 
         <section aria-labelledby="categories-heading" className="grid gap-5">
-          <h2 id="categories-heading" className="font-display text-2xl text-burgundy">{t('home.categories')}</h2>
+          <div className="flex items-end justify-between">
+            <h2 id="categories-heading" className="border-l-4 border-gold pl-3 font-display text-2xl text-burgundy">{t('home.categories')}</h2>
+            <Link href={`${base}/category/all`} className="text-sm font-semibold text-burgundy hover:underline">{t('home.viewAll')}</Link>
+          </div>
           {categories.length === 0 ? (
             <EmptyState title="Catalogue being prepared" body="Our product collection is being prepared. Visit us again soon to explore our latest products." />
           ) : (
@@ -302,7 +329,10 @@ export async function StorefrontHomeTemplate(props: StorefrontHomeProps) {
         <section className="overflow-hidden rounded-3xl bg-gradient-to-r from-burgundy-deep via-burgundy to-burgundy-deep text-on-primary shadow-hover">
           <div className="grid items-center gap-8 p-6 md:grid-cols-[1.1fr_1fr] md:p-10">
             <div className="grid gap-4">
-              <p className="text-xs font-semibold uppercase tracking-[0.22em] text-gold">{t('home.eyebrow')}</p>
+              <p className="inline-flex w-fit items-center gap-1.5 text-xs font-semibold uppercase tracking-[0.22em] text-gold">
+                <Sparkles className="h-3.5 w-3.5" aria-hidden />
+                {t('home.eyebrow')}
+              </p>
               <h1 className="font-display text-4xl font-semibold leading-tight sm:text-5xl">
                 {t('home.welcome', { name: store.name })}
               </h1>
@@ -316,6 +346,12 @@ export async function StorefrontHomeTemplate(props: StorefrontHomeProps) {
             <div className="overflow-hidden rounded-2xl border border-gold/40 shadow-rest">
               <HeroVisual store={store} darkOverlay />
             </div>
+          </div>
+          <div className="grid grid-cols-2 divide-y divide-line border-t border-line bg-card/95 text-xs font-medium text-ink sm:grid-cols-4 sm:divide-x sm:divide-y-0">
+            <div className="flex items-center gap-2 px-4 py-3"><Truck className="h-4 w-4 shrink-0 text-burgundy" /><span>Fast Delivery</span></div>
+            <div className="flex items-center gap-2 px-4 py-3"><BadgeCheck className="h-4 w-4 shrink-0 text-burgundy" /><span>100% Genuine Products</span></div>
+            <div className="flex items-center gap-2 px-4 py-3"><Headphones className="h-4 w-4 shrink-0 text-burgundy" /><span>Dedicated Support</span></div>
+            <div className="flex items-center gap-2 px-4 py-3"><ShieldCheck className="h-4 w-4 shrink-0 text-burgundy" /><span>Best Price Assurance</span></div>
           </div>
         </section>
 
@@ -367,21 +403,29 @@ export async function StorefrontHomeTemplate(props: StorefrontHomeProps) {
   if (templateId === 'coastal_atelier') {
     return (
       <div className="flex flex-col gap-10">
-        <section className="grid overflow-hidden rounded-2xl bg-burgundy text-on-primary shadow-hover md:grid-cols-[1.05fr_1.15fr]">
-          <div className="flex flex-col justify-center gap-4 p-6 sm:p-8 md:p-10">
-            <p className="text-xs font-semibold uppercase tracking-[0.2em] text-gold">{t('home.eyebrow')}</p>
-            <h1 className="font-display text-3xl leading-tight sm:text-4xl lg:text-5xl">
-              {t('home.welcome', { name: store.name })}
-            </h1>
-            {store.tagline ? <p className="text-sm font-medium text-gold">{store.tagline}</p> : null}
-            <p className="text-sm text-on-primary/85">{store.businessDescription || t('home.intro')}</p>
-            {ctaGroup(
-              'inline-flex min-h-[44px] items-center justify-center rounded-full bg-gold px-6 py-2.5 text-sm font-semibold text-on-accent transition hover:brightness-105',
-              'inline-flex min-h-[44px] items-center justify-center rounded-full border border-on-primary/40 px-5 py-2.5 text-sm font-semibold text-on-primary transition hover:bg-white/10',
-            )}
+        <section className="overflow-hidden rounded-2xl border border-line bg-card shadow-hover">
+          <div className="grid bg-burgundy text-on-primary md:grid-cols-[1.05fr_1.15fr]">
+            <div className="flex flex-col justify-center gap-4 p-6 sm:p-8 md:p-10">
+              <p className="text-xs font-semibold uppercase tracking-[0.2em] text-gold">{t('home.eyebrow')}</p>
+              <h1 className="font-display text-3xl leading-tight sm:text-4xl lg:text-5xl">
+                {t('home.welcome', { name: store.name })}
+              </h1>
+              {store.tagline ? <p className="text-sm font-medium text-gold">{store.tagline}</p> : null}
+              <p className="text-sm text-on-primary/85">{store.businessDescription || t('home.intro')}</p>
+              {ctaGroup(
+                'inline-flex min-h-[44px] items-center justify-center rounded-full bg-gold px-6 py-2.5 text-sm font-semibold text-on-accent transition hover:brightness-105',
+                'inline-flex min-h-[44px] items-center justify-center rounded-full border border-on-primary/40 px-5 py-2.5 text-sm font-semibold text-on-primary transition hover:bg-white/10',
+              )}
+            </div>
+            <div className="min-h-[240px] border-t border-gold/30 bg-burgundy-deep md:border-l-4 md:border-t-0">
+              <HeroVisual store={store} darkOverlay />
+            </div>
           </div>
-          <div className="min-h-[240px] bg-burgundy-deep">
-            <HeroVisual store={store} darkOverlay />
+          <div className="grid grid-cols-2 divide-y divide-line bg-card text-xs font-medium text-ink sm:grid-cols-4 sm:divide-x sm:divide-y-0">
+            <div className="flex items-center gap-2 px-4 py-3"><Truck className="h-4 w-4 shrink-0 text-burgundy" /><span>Fast Delivery</span></div>
+            <div className="flex items-center gap-2 px-4 py-3"><BadgeCheck className="h-4 w-4 shrink-0 text-burgundy" /><span>Genuine Products</span></div>
+            <div className="flex items-center gap-2 px-4 py-3"><Headphones className="h-4 w-4 shrink-0 text-burgundy" /><span>Expert Support</span></div>
+            <div className="flex items-center gap-2 px-4 py-3"><PackageCheck className="h-4 w-4 shrink-0 text-burgundy" /><span>Wide Product Range</span></div>
           </div>
         </section>
 
@@ -467,7 +511,7 @@ export async function StorefrontHomeTemplate(props: StorefrontHomeProps) {
                     className="flex items-center justify-between rounded-md px-2.5 py-2 text-xs font-medium text-ink transition hover:bg-cream hover:text-burgundy"
                   >
                     <span className="truncate">{cat.name}</span>
-                    <span className="ml-2 text-[11px] text-ink-muted">{cat.productCount}</span>
+                    <ChevronRight className="ml-2 h-3.5 w-3.5 shrink-0 text-ink-muted" />
                   </Link>
                 </li>
               ))}
@@ -507,7 +551,10 @@ export async function StorefrontHomeTemplate(props: StorefrontHomeProps) {
         <section className="overflow-hidden rounded-2xl bg-gradient-to-br from-burgundy-deep via-burgundy to-burgundy-deep text-on-primary shadow-hover">
           <div className="grid items-center gap-8 p-6 md:grid-cols-[1.1fr_1fr] md:p-10">
             <div className="grid gap-4">
-              <p className="text-xs font-semibold uppercase tracking-[0.2em] text-gold">{t('home.eyebrow')}</p>
+              <p className="inline-flex w-fit items-center gap-1.5 text-xs font-semibold uppercase tracking-[0.2em] text-gold">
+                <Leaf className="h-3.5 w-3.5" aria-hidden />
+                {t('home.eyebrow')}
+              </p>
               <h1 className="font-display text-3xl font-semibold leading-tight sm:text-4xl lg:text-5xl">
                 {t('home.welcome', { name: store.name })}
               </h1>
@@ -517,6 +564,11 @@ export async function StorefrontHomeTemplate(props: StorefrontHomeProps) {
                 'inline-flex min-h-[44px] items-center justify-center rounded-full bg-gold px-6 py-2.5 text-sm font-semibold text-on-accent transition hover:brightness-105',
                 'inline-flex min-h-[44px] items-center justify-center rounded-full border border-on-primary/40 px-5 py-2.5 text-sm font-semibold text-on-primary transition hover:bg-white/10',
               )}
+              <div className="mt-1 flex flex-wrap gap-x-5 gap-y-2 border-t border-gold/25 pt-3 text-xs text-on-primary/90">
+                <span className="inline-flex items-center gap-1.5"><Leaf className="h-3.5 w-3.5 text-gold" /> Eco-Friendly Choices</span>
+                <span className="inline-flex items-center gap-1.5"><ShieldCheck className="h-3.5 w-3.5 text-gold" /> Durable &amp; Long Lasting</span>
+                <span className="inline-flex items-center gap-1.5"><Truck className="h-3.5 w-3.5 text-gold" /> Reliable Delivery</span>
+              </div>
             </div>
             <div className="overflow-hidden rounded-xl border border-gold/40 shadow-rest">
               <HeroVisual store={store} darkOverlay />
@@ -585,6 +637,12 @@ export async function StorefrontHomeTemplate(props: StorefrontHomeProps) {
               <HeroVisual store={store} darkOverlay />
             </div>
           </div>
+          <div className="grid grid-cols-2 divide-y divide-gold/20 border-t border-gold/25 bg-black/40 text-xs font-medium text-ink sm:grid-cols-4 sm:divide-x sm:divide-y-0">
+            <div className="flex items-center gap-2 px-4 py-3"><Award className="h-4 w-4 shrink-0 text-gold" /><span>Premium Quality</span></div>
+            <div className="flex items-center gap-2 px-4 py-3"><BadgeCheck className="h-4 w-4 shrink-0 text-gold" /><span>100% Genuine Brands</span></div>
+            <div className="flex items-center gap-2 px-4 py-3"><Truck className="h-4 w-4 shrink-0 text-gold" /><span>Fast &amp; Safe Delivery</span></div>
+            <div className="flex items-center gap-2 px-4 py-3"><Headphones className="h-4 w-4 shrink-0 text-gold" /><span>Expert Consultation</span></div>
+          </div>
         </section>
 
         <section aria-labelledby="categories-heading" className="grid gap-4">
@@ -646,6 +704,12 @@ export async function StorefrontHomeTemplate(props: StorefrontHomeProps) {
           <div className="overflow-hidden rounded-xl border border-line">
             <HeroVisual store={store} />
           </div>
+        </div>
+        <div className="grid grid-cols-2 divide-y divide-line border-t border-line bg-cream/60 text-xs font-medium text-ink sm:grid-cols-4 sm:divide-x sm:divide-y-0">
+          <div className="flex items-center gap-2 px-4 py-3"><Truck className="h-4 w-4 shrink-0 text-burgundy" /><span>Fast &amp; Reliable Delivery</span></div>
+          <div className="flex items-center gap-2 px-4 py-3"><BadgeCheck className="h-4 w-4 shrink-0 text-burgundy" /><span>Genuine Products</span></div>
+          <div className="flex items-center gap-2 px-4 py-3"><Headphones className="h-4 w-4 shrink-0 text-burgundy" /><span>Expert Support</span></div>
+          <div className="flex items-center gap-2 px-4 py-3"><ShieldCheck className="h-4 w-4 shrink-0 text-burgundy" /><span>Best Price Guarantee</span></div>
         </div>
       </section>
 

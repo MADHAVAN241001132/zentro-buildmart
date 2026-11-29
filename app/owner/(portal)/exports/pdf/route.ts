@@ -43,7 +43,8 @@ export async function GET(request: Request) {
   }
 
   const url = new URL(request.url);
-  const mod = url.searchParams.get('module') ?? 'products';
+  const rawMod = url.searchParams.get('module') ?? 'products';
+  const mod = rawMod === 'catalogue' ? 'products' : rawMod;
   const scope = url.searchParams.get('scope') === 'all' ? 'all' : 'filtered';
   const includeImages = url.searchParams.get('includeImages') === '1';
   const includeSku = url.searchParams.get('includeSku') !== '0';
@@ -65,13 +66,26 @@ export async function GET(request: Request) {
   const dateStamp = new Date().toISOString().slice(0, 10);
   const storeSlug = safeSlug(branding.storeName);
 
+  const rawCategory = scope === 'filtered' ? url.searchParams.get('category')?.trim() || '' : '';
+  const rawBrand = scope === 'filtered' ? url.searchParams.get('brand')?.trim() || '' : '';
+  const isUuid = (v: string) => /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(v);
+
+  let categoryId = rawCategory && isUuid(rawCategory) ? rawCategory : '';
+  if (rawCategory && !categoryId) {
+    const { data: catRow } = await supabase.from('categories').select('id').eq('store_id', owner.storeId).eq('slug', rawCategory).maybeSingle();
+    categoryId = (catRow?.id as string | undefined) ?? '';
+  }
+  let brandId = rawBrand && isUuid(rawBrand) ? rawBrand : '';
+  if (rawBrand && !brandId) {
+    const { data: brandRow } = await supabase.from('brands').select('id').eq('store_id', owner.storeId).eq('slug', rawBrand).maybeSingle();
+    brandId = (brandRow?.id as string | undefined) ?? '';
+  }
+
   let pdfBytes: Uint8Array;
   let filename = `${storeSlug}_${mod}_${dateStamp}.pdf`;
 
   if (mod === 'products') {
     const q = scope === 'filtered' ? url.searchParams.get('q')?.trim() || '' : '';
-    const category = scope === 'filtered' ? url.searchParams.get('category')?.trim() || '' : '';
-    const brand = scope === 'filtered' ? url.searchParams.get('brand')?.trim() || '' : '';
     const status = scope === 'filtered' ? url.searchParams.get('status')?.trim() || '' : '';
 
     let query = supabase
@@ -84,8 +98,8 @@ export async function GET(request: Request) {
       .limit(includeImages ? 120 : 500);
 
     if (q) query = query.textSearch('search_tsv', q, { config: 'simple', type: 'websearch' });
-    if (category) query = query.eq('category_id', category);
-    if (brand) query = query.eq('brand_id', brand);
+    if (categoryId) query = query.eq('category_id', categoryId);
+    if (brandId) query = query.eq('brand_id', brandId);
     if (status) query = query.eq('status', status);
 
     const { data } = await query;
@@ -556,6 +570,315 @@ export async function GET(request: Request) {
       rows,
     });
     filename = `${storeSlug}_Sales_Report_${dateStamp}.pdf`;
+  } else if (mod === 'variants') {
+    const { data } = await supabase
+      .from('product_variants')
+      .select(
+        'sku, label, size_label, colour, finish, sale_price_paise, price_unit, is_active, products!inner(name, sku, category_id, brand_id, unit_of_sale, categories(name), brands(name), product_images(public_url, is_primary, sort_order)), inventory(on_hand, reserved)',
+      )
+      .eq('store_id', owner.storeId)
+      .order('sku', { ascending: true })
+      .limit(includeImages ? 150 : 600);
+
+    const list = (data ?? []).filter((v) => {
+      const prod = Array.isArray(v.products) ? v.products[0] : v.products;
+      if (!prod) return false;
+      if (categoryId && (prod as { category_id?: string }).category_id !== categoryId) return false;
+      if (brandId && (prod as { brand_id?: string }).brand_id !== brandId) return false;
+      return true;
+    });
+
+    if (includeImages) {
+      const items: ProductCataloguePdfCard[] = await Promise.all(
+        list.map(async (v) => {
+          const prod = (Array.isArray(v.products) ? v.products[0] : v.products) as {
+            name?: string;
+            sku?: string;
+            unit_of_sale?: string;
+            categories?: { name?: string } | { name?: string }[] | null;
+            brands?: { name?: string } | { name?: string }[] | null;
+            product_images?: { public_url?: string; is_primary?: boolean; sort_order?: number }[];
+          };
+          const cat = Array.isArray(prod.categories) ? prod.categories[0] : prod.categories;
+          const br = Array.isArray(prod.brands) ? prod.brands[0] : prod.brands;
+          const imgs = [...(prod.product_images ?? [])].sort((a, b) =>
+            a.is_primary === b.is_primary ? (a.sort_order ?? 0) - (b.sort_order ?? 0) : a.is_primary ? -1 : 1,
+          );
+          const embeddedImg = await fetchProductImageForPdf(imgs[0]?.public_url ?? null);
+          const invRaw = Array.isArray(v.inventory) ? v.inventory[0] : v.inventory;
+          const avail = invRaw ? Math.max(0, Number(invRaw.on_hand ?? 0) - Number(invRaw.reserved ?? 0)) : 0;
+          const attrs = [v.size_label, v.colour, v.finish].filter(Boolean).join(' · ');
+          return {
+            name: `${String(prod.name ?? '')} — ${String(v.label ?? 'Default')}`,
+            sku: String(v.sku ?? ''),
+            category: cat?.name,
+            brand: br?.name,
+            sellingPrice: `Rs. ${formatPlainInr(Number(v.sale_price_paise ?? 0))}`,
+            stockText: `${avail} ${String(v.price_unit ?? prod.unit_of_sale ?? 'unit')}`,
+            unit: String(v.price_unit ?? prod.unit_of_sale ?? ''),
+            variantsText: attrs || String(v.label ?? ''),
+            image: embeddedImg,
+          };
+        }),
+      );
+      pdfBytes = await renderProductCataloguePdf({
+        store: storeHeader,
+        title: 'Product Variants Report',
+        subtitle: `${items.length} variants`,
+        generatedAt,
+        orientation,
+        items,
+      });
+      filename = `${storeSlug}_Variants_With_Images_${dateStamp}.pdf`;
+    } else {
+      const rows = list.map((v) => {
+        const prod = (Array.isArray(v.products) ? v.products[0] : v.products) as {
+          name?: string;
+          unit_of_sale?: string;
+          categories?: { name?: string } | { name?: string }[] | null;
+        };
+        const cat = Array.isArray(prod.categories) ? prod.categories[0] : prod.categories;
+        const invRaw = Array.isArray(v.inventory) ? v.inventory[0] : v.inventory;
+        const avail = invRaw ? Math.max(0, Number(invRaw.on_hand ?? 0) - Number(invRaw.reserved ?? 0)) : 0;
+        const attrs = [v.size_label, v.colour, v.finish].filter(Boolean).join(', ') || '-';
+        return [
+          String(v.sku ?? ''),
+          String(prod.name ?? ''),
+          String(v.label ?? 'Default'),
+          String(cat?.name ?? '-'),
+          attrs,
+          `Rs. ${formatPlainInr(Number(v.sale_price_paise ?? 0))}`,
+          String(avail),
+          v.is_active ? 'Active' : 'Inactive',
+        ];
+      });
+      pdfBytes = await renderTabularPdf({
+        storeName: branding.storeName,
+        store: storeHeader,
+        title: 'Product Variants Report',
+        subtitle: `${rows.length} variants`,
+        generatedAt,
+        orientation,
+        columns: [
+          { header: 'Variant SKU', widthRatio: 1.2 },
+          { header: 'Product', widthRatio: 2.0 },
+          { header: 'Variant', widthRatio: 1.2 },
+          { header: 'Category', widthRatio: 1.2 },
+          { header: 'Attributes', widthRatio: 1.4 },
+          { header: 'Price (Rs.)', widthRatio: 1.1, align: 'right' },
+          { header: 'Stock', widthRatio: 0.7, align: 'right' },
+          { header: 'Status', widthRatio: 0.8 },
+        ],
+        rows,
+      });
+      filename = `${storeSlug}_Variants_${dateStamp}.pdf`;
+    }
+  } else if (mod === 'prices') {
+    const { data: storeTax } = await supabase.from('stores').select('prices_include_gst').eq('id', owner.storeId).maybeSingle();
+    const gstNote = storeTax?.prices_include_gst ? 'Prices inclusive of GST' : 'Prices exclusive of GST';
+
+    let query = supabase
+      .from('products')
+      .select(
+        'sku, name, gst_rate_bps, unit_of_sale, categories(name), brands(name), product_variants(label, size_label, sale_price_paise, mrp_paise, price_unit, is_default), product_images(public_url, is_primary, sort_order)',
+      )
+      .eq('store_id', owner.storeId)
+      .eq('status', 'active')
+      .order('name', { ascending: true })
+      .limit(includeImages ? 120 : 500);
+
+    if (categoryId) query = query.eq('category_id', categoryId);
+    if (brandId) query = query.eq('brand_id', brandId);
+    const { data } = await query;
+    const list = data ?? [];
+
+    if (includeImages) {
+      const items: ProductCataloguePdfCard[] = await Promise.all(
+        list.map(async (p) => {
+          const cat = Array.isArray(p.categories) ? p.categories[0] : p.categories;
+          const br = Array.isArray(p.brands) ? p.brands[0] : p.brands;
+          const variants = Array.isArray(p.product_variants) ? p.product_variants : [];
+          const defVar = variants.find((v: { is_default?: boolean }) => v.is_default) ?? variants[0];
+          const sale = Number((defVar as { sale_price_paise?: number } | undefined)?.sale_price_paise ?? 0);
+          const mrp = Number((defVar as { mrp_paise?: number } | undefined)?.mrp_paise ?? 0);
+          const imgs = [...(Array.isArray(p.product_images) ? p.product_images : [])].sort((a: { is_primary?: boolean; sort_order?: number }, b: { is_primary?: boolean; sort_order?: number }) =>
+            a.is_primary === b.is_primary ? (a.sort_order ?? 0) - (b.sort_order ?? 0) : a.is_primary ? -1 : 1,
+          );
+          const embeddedImg = await fetchProductImageForPdf((imgs[0] as { public_url?: string } | undefined)?.public_url ?? null);
+          return {
+            name: String(p.name ?? ''),
+            sku: String(p.sku ?? ''),
+            category: (cat as { name?: string } | null)?.name,
+            brand: (br as { name?: string } | null)?.name,
+            sellingPrice: `Rs. ${formatPlainInr(sale)}${mrp > sale ? ` (MRP Rs. ${formatPlainInr(mrp)})` : ''}`,
+            unit: String((defVar as { price_unit?: string } | undefined)?.price_unit ?? p.unit_of_sale ?? ''),
+            variantsText: `${(defVar as { size_label?: string } | undefined)?.size_label ?? ''} · GST ${(Number(p.gst_rate_bps ?? 0) / 100).toFixed(0)}%`.replace(/^ · /, ''),
+            image: embeddedImg,
+          };
+        }),
+      );
+      pdfBytes = await renderProductCataloguePdf({
+        store: storeHeader,
+        title: 'Product Price List',
+        subtitle: `${items.length} products · ${gstNote}`,
+        generatedAt,
+        orientation,
+        items,
+      });
+      filename = `${storeSlug}_Price_List_With_Images_${dateStamp}.pdf`;
+    } else {
+      const rows = list.map((p) => {
+        const cat = Array.isArray(p.categories) ? p.categories[0] : p.categories;
+        const br = Array.isArray(p.brands) ? p.brands[0] : p.brands;
+        const variants = Array.isArray(p.product_variants) ? p.product_variants : [];
+        const defVar = variants.find((v: { is_default?: boolean }) => v.is_default) ?? variants[0];
+        const sale = Number((defVar as { sale_price_paise?: number } | undefined)?.sale_price_paise ?? 0);
+        const mrp = Number((defVar as { mrp_paise?: number } | undefined)?.mrp_paise ?? 0);
+        return [
+          String(p.sku ?? ''),
+          String(p.name ?? ''),
+          String((cat as { name?: string } | null)?.name ?? '-'),
+          String((br as { name?: string } | null)?.name ?? '-'),
+          String((defVar as { size_label?: string } | undefined)?.size_label ?? '-'),
+          mrp > 0 ? `Rs. ${formatPlainInr(mrp)}` : '-',
+          `Rs. ${formatPlainInr(sale)}`,
+          String(p.unit_of_sale ?? ''),
+          `${(Number(p.gst_rate_bps ?? 0) / 100).toFixed(0)}%`,
+        ];
+      });
+      pdfBytes = await renderTabularPdf({
+        storeName: branding.storeName,
+        store: storeHeader,
+        title: 'Product Price List',
+        subtitle: `${rows.length} products · ${gstNote}`,
+        generatedAt,
+        orientation,
+        columns: [
+          { header: 'SKU', widthRatio: 1.0 },
+          { header: 'Product Name', widthRatio: 2.2 },
+          { header: 'Category', widthRatio: 1.2 },
+          { header: 'Brand', widthRatio: 1.1 },
+          { header: 'Size', widthRatio: 1.1 },
+          { header: 'MRP (Rs.)', widthRatio: 1.0, align: 'right' },
+          { header: 'Selling Price', widthRatio: 1.1, align: 'right' },
+          { header: 'Unit', widthRatio: 0.7 },
+          { header: 'GST', widthRatio: 0.6, align: 'right' },
+        ],
+        rows,
+      });
+      filename = `${storeSlug}_Price_List_${dateStamp}.pdf`;
+    }
+  } else if (mod === 'low-stock') {
+    const { data } = await supabase
+      .from('inventory')
+      .select(
+        'on_hand, reserved, reorder_level, product_variants!inner(sku, label, sale_price_paise, products!inner(name, category_id, brand_id, unit_of_sale, categories(name), brands(name), product_images(public_url, is_primary, sort_order)))',
+      )
+      .eq('store_id', owner.storeId)
+      .limit(includeImages ? 150 : 600);
+
+    const lowList = (data ?? []).filter((inv) => {
+      const pv = Array.isArray(inv.product_variants) ? inv.product_variants[0] : inv.product_variants;
+      const prod = pv && typeof pv === 'object' && 'products' in pv ? (Array.isArray(pv.products) ? pv.products[0] : pv.products) : null;
+      if (!prod) return false;
+      if (categoryId && (prod as { category_id?: string }).category_id !== categoryId) return false;
+      if (brandId && (prod as { brand_id?: string }).brand_id !== brandId) return false;
+      const avail = Math.max(0, Number(inv.on_hand ?? 0) - Number(inv.reserved ?? 0));
+      const reorder = Number(inv.reorder_level ?? 0);
+      return avail === 0 || avail <= reorder;
+    });
+
+    const outCount = lowList.filter((inv) => Math.max(0, Number(inv.on_hand ?? 0) - Number(inv.reserved ?? 0)) === 0).length;
+    const lowOnlyCount = lowList.length - outCount;
+
+    if (includeImages) {
+      const items: ProductCataloguePdfCard[] = await Promise.all(
+        lowList.map(async (inv) => {
+          const pv = Array.isArray(inv.product_variants) ? inv.product_variants[0] : inv.product_variants;
+          const prod = pv && typeof pv === 'object' && 'products' in pv ? (Array.isArray(pv.products) ? pv.products[0] : pv.products) : null;
+          const pObj = prod as {
+            name?: string;
+            unit_of_sale?: string;
+            categories?: { name?: string } | { name?: string }[] | null;
+            brands?: { name?: string } | { name?: string }[] | null;
+            product_images?: { public_url?: string; is_primary?: boolean; sort_order?: number }[];
+          } | null;
+          const cat = pObj?.categories ? (Array.isArray(pObj.categories) ? pObj.categories[0] : pObj.categories) : null;
+          const br = pObj?.brands ? (Array.isArray(pObj.brands) ? pObj.brands[0] : pObj.brands) : null;
+          const imgs = [...(pObj?.product_images ?? [])].sort((a, b) =>
+            a.is_primary === b.is_primary ? (a.sort_order ?? 0) - (b.sort_order ?? 0) : a.is_primary ? -1 : 1,
+          );
+          const embeddedImg = await fetchProductImageForPdf(imgs[0]?.public_url ?? null);
+          const avail = Math.max(0, Number(inv.on_hand ?? 0) - Number(inv.reserved ?? 0));
+          const reorder = Number(inv.reorder_level ?? 0);
+          const shortage = Math.max(0, reorder - avail);
+          const statusLabel = avail === 0 ? '[OUT OF STOCK]' : '[LOW STOCK]';
+          return {
+            name: `${statusLabel} ${String(pObj?.name ?? '-')}`,
+            sku: String((pv as { sku?: string } | null)?.sku ?? '-'),
+            category: cat?.name,
+            brand: br?.name,
+            stockText: `Avail: ${avail} | Reorder: ${reorder} | Shortage: ${shortage}`,
+            unit: String(pObj?.unit_of_sale ?? 'unit'),
+            variantsText: String((pv as { label?: string } | null)?.label ?? 'Default'),
+            image: embeddedImg,
+          };
+        }),
+      );
+      pdfBytes = await renderProductCataloguePdf({
+        store: storeHeader,
+        title: 'Low-Stock & Reorder Report',
+        subtitle: `${lowList.length} items (${outCount} out of stock, ${lowOnlyCount} low stock)`,
+        generatedAt,
+        orientation,
+        items,
+      });
+      filename = `${storeSlug}_Low_Stock_With_Images_${dateStamp}.pdf`;
+    } else {
+      const rows = lowList.map((inv) => {
+        const pv = Array.isArray(inv.product_variants) ? inv.product_variants[0] : inv.product_variants;
+        const prod = pv && typeof pv === 'object' && 'products' in pv ? (Array.isArray(pv.products) ? pv.products[0] : pv.products) : null;
+        const avail = Math.max(0, Number(inv.on_hand ?? 0) - Number(inv.reserved ?? 0));
+        const reorder = Number(inv.reorder_level ?? 0);
+        const shortage = Math.max(0, reorder - avail);
+        const recommended = shortage > 0 ? shortage + reorder : reorder;
+        return [
+          String((pv as { sku?: string } | null)?.sku ?? '-'),
+          String((prod as { name?: string } | null)?.name ?? '-'),
+          String((pv as { label?: string } | null)?.label ?? 'Default'),
+          String(avail),
+          String(reorder),
+          String(shortage),
+          String(recommended),
+          avail === 0 ? 'OUT OF STOCK' : 'LOW STOCK',
+        ];
+      });
+      pdfBytes = await renderTabularPdf({
+        storeName: branding.storeName,
+        store: storeHeader,
+        title: 'Low-Stock & Reorder Report',
+        subtitle: `${lowList.length} items requiring replenishment`,
+        generatedAt,
+        orientation,
+        summary: [
+          { label: 'Total Requiring Replenishment', value: String(lowList.length) },
+          { label: 'Out of Stock', value: String(outCount) },
+          { label: 'Low Stock', value: String(lowOnlyCount) },
+        ],
+        columns: [
+          { header: 'SKU', widthRatio: 1.2 },
+          { header: 'Product', widthRatio: 2.2 },
+          { header: 'Variant', widthRatio: 1.2 },
+          { header: 'Available', widthRatio: 0.8, align: 'right' },
+          { header: 'Reorder At', widthRatio: 0.8, align: 'right' },
+          { header: 'Shortage', widthRatio: 0.8, align: 'right' },
+          { header: 'Rec. Order', widthRatio: 0.9, align: 'right' },
+          { header: 'Status', widthRatio: 1.2 },
+        ],
+        rows,
+      });
+      filename = `${storeSlug}_Low_Stock_Report_${dateStamp}.pdf`;
+    }
   } else {
     return NextResponse.json({ error: 'Unsupported PDF export module.' }, { status: 400 });
   }

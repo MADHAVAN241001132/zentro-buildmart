@@ -30,12 +30,28 @@ export async function ProductCard({
       : templateId === 'urban_edge'
         ? 'border-line hover:border-burgundy'
         : 'border-line';
+  const badgeLabel =
+    templateId === 'urban_edge' || templateId === 'arctic_luxe'
+      ? product.isBestSeller
+        ? 'Bestseller'
+        : product.isSpecialOffer
+          ? 'Offer'
+          : product.isNewArrival
+            ? 'New'
+            : null
+      : null;
+
   return (
     <article className={`flex flex-col overflow-hidden border bg-card shadow-rest transition hover:shadow-hover ${cardRadius} ${cardBorder}`}>
       <div className="relative">
         <Link href={href} tabIndex={-1} aria-hidden>
           <ProductImage src={product.imageUrl} alt={product.name} category={product.categoryName} />
         </Link>
+        {badgeLabel ? (
+          <span className="absolute right-3 top-3 rounded-full bg-gold px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wide text-on-accent shadow-xs">
+            {badgeLabel}
+          </span>
+        ) : null}
         <span
           className={`absolute left-3 top-3 rounded-full px-2.5 py-1 text-[11px] font-semibold uppercase tracking-wide ${
             product.inStock ? 'bg-success/90 text-white' : 'bg-ink-muted/90 text-white'

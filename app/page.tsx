@@ -25,7 +25,8 @@ import { createSupabaseServerClient } from '@/lib/supabase/server';
 import { getPlanExtendedConfig } from '@/lib/services/addons-and-limits';
 import { getCmsAdminState, getPublishedCmsConfig } from '@/lib/services/cms';
 import { getAdminContext } from '@/lib/services/admin';
-import type { CmsSectionId } from '@/lib/cms/landing-cms';
+import { mergeWithDefaultCms, type CmsSectionId, type PlatformCmsConfig } from '@/lib/cms/landing-cms';
+import { createSupabaseAdminClient } from '@/lib/supabase/admin';
 import type { PublicSubscriptionPlan } from '@/components/marketing/pricing-solutions';
 
 export const dynamic = 'force-dynamic';
@@ -46,11 +47,24 @@ export const metadata: Metadata = {
 export default async function PlatformHome({
   searchParams,
 }: {
-  searchParams: Promise<{ preview?: string }>;
+  searchParams: Promise<{ preview?: string; live?: string }>;
 }) {
   const sp = await searchParams;
-  const isDraftPreview = sp.preview === 'cms' && Boolean(await getAdminContext());
-  const cms = isDraftPreview ? (await getCmsAdminState()).draft : await getPublishedCmsConfig();
+  const admin = sp.preview === 'cms' ? await getAdminContext() : null;
+  const isDraftPreview = sp.preview === 'cms' && Boolean(admin);
+
+  let cms: PlatformCmsConfig;
+  if (isDraftPreview && sp.live === '1' && admin) {
+    const sb = createSupabaseAdminClient();
+    const { data: eph } = await sb
+      .from('platform_settings')
+      .select('value')
+      .eq('key', `cms_ephemeral_preview_${admin.userId}`)
+      .maybeSingle();
+    cms = eph?.value ? mergeWithDefaultCms(eph.value as Partial<PlatformCmsConfig>) : (await getCmsAdminState()).draft;
+  } else {
+    cms = isDraftPreview ? (await getCmsAdminState()).draft : await getPublishedCmsConfig();
+  }
 
   let activePlans: PublicSubscriptionPlan[] = [];
   try {

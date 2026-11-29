@@ -1,4 +1,5 @@
 import 'server-only';
+import sharp from 'sharp';
 import { requireEnv } from '@/lib/env';
 import type { InvoiceLogo } from '@/lib/invoices/invoice-pdf';
 
@@ -36,6 +37,13 @@ export async function fetchStoreLogo(logoUrl: string | null): Promise<InvoiceLog
     const isJpg = bytes[0] === 0xff && bytes[1] === 0xd8 && bytes[2] === 0xff;
     if (isPng) return { bytes, kind: 'png' };
     if (isJpg) return { bytes, kind: 'jpg' };
+
+    const converted = await sharp(bytes)
+      .rotate()
+      .resize({ width: 400, height: 400, fit: 'inside', withoutEnlargement: true })
+      .png({ compressionLevel: 8 })
+      .toBuffer();
+    if (converted.byteLength > 0) return { bytes: new Uint8Array(converted), kind: 'png' };
     return null;
   } catch {
     return null;

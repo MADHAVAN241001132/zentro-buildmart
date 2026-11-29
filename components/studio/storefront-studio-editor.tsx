@@ -6,18 +6,15 @@ import {
   Eye,
   History,
   Lock,
-  Monitor,
   Palette,
   RotateCcw,
   Save,
   Send,
   ShieldCheck,
-  Smartphone,
-  Tablet,
   Trash2,
   Unlock,
-  X,
 } from 'lucide-react';
+import { StorefrontPreviewModal, type PreviewDevice, type PreviewSurface } from '@/components/studio/storefront-preview-modal';
 import {
   PALETTE_MAP,
   resolveThemeTokens,
@@ -78,7 +75,8 @@ export function StorefrontStudioEditor({
   const [scope, setScope] = useState<ThemeScope>(initial.scope);
   const [ownerAllowed, setOwnerAllowed] = useState<boolean>(initialAppearance.ownerCustomizationAllowed);
   const [previewOpen, setPreviewOpen] = useState(false);
-  const [previewTab, setPreviewTab] = useState<'desktop' | 'tablet' | 'mobile' | 'owner' | 'staff'>('desktop');
+  const [previewSurface, setPreviewSurface] = useState<PreviewSurface>('guest');
+  const [previewDevice, setPreviewDevice] = useState<PreviewDevice>('desktop');
   const [feedback, setFeedback] = useState<{ ok: boolean; message: string } | null>(null);
   const [isPending, startTransition] = useTransition();
 
@@ -119,7 +117,6 @@ export function StorefrontStudioEditor({
 
   const publishedTemplate = templates.find((t) => t.id === initialAppearance.templateId) ?? templates[0]!;
   const publishedPalette = PALETTE_MAP[initialAppearance.paletteId] ?? publishedTemplate.defaultPalette;
-  const dashboardPalette = scope === 'guest_and_dashboards' ? resolved.palette : templates[0]!.defaultPalette;
 
   return (
     <div className="grid gap-6">
@@ -270,7 +267,9 @@ export function StorefrontStudioEditor({
                       onClick={() => {
                         setTemplateId(tpl.id);
                         setPaletteId(tpl.defaultPalette.id);
-                        setPreviewTab('desktop');
+                        setCustomColors(null);
+                        setPreviewSurface('guest');
+                        setPreviewDevice('desktop');
                         setPreviewOpen(true);
                       }}
                       className="inline-flex min-h-[36px] items-center justify-center gap-1 rounded-control border border-line bg-cream px-2.5 text-xs font-semibold text-ink hover:border-burgundy"
@@ -441,7 +440,8 @@ export function StorefrontStudioEditor({
           <button
             type="button"
             onClick={() => {
-              setPreviewTab('desktop');
+              setPreviewSurface('guest');
+              setPreviewDevice('desktop');
               setPreviewOpen(true);
             }}
             className="inline-flex min-h-[40px] items-center gap-1.5 rounded-control border border-line bg-cream px-4 py-2 text-xs font-semibold text-ink hover:border-burgundy"
@@ -539,115 +539,32 @@ export function StorefrontStudioEditor({
         </section>
       ) : null}
 
-      {/* Live Preview Modal */}
-      {previewOpen ? (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-3 backdrop-blur-xs" role="dialog" aria-modal="true" aria-label="Storefront Appearance Preview">
-          <div className="flex h-[90vh] w-full max-w-6xl flex-col overflow-hidden rounded-card border border-line bg-card shadow-2xl">
-            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-line bg-cream px-4 py-3">
-              <div>
-                <p className="font-display text-base text-burgundy">
-                  Live Preview: {resolved.template.name} ({resolved.palette.name})
-                </p>
-                <p className="text-[11px] text-ink-muted">Isolated preview — no live store changes or business transactions are created.</p>
-              </div>
-              <div className="flex flex-wrap items-center gap-1.5">
-                {(
-                  [
-                    ['desktop', 'Desktop', Monitor],
-                    ['tablet', 'Tablet', Tablet],
-                    ['mobile', 'Mobile', Smartphone],
-                    ['owner', 'Owner Dashboard', Palette],
-                    ['staff', 'Staff Dashboard', ShieldCheck],
-                  ] as const
-                ).map(([key, label, Icon]) => (
-                  <button
-                    key={key}
-                    type="button"
-                    onClick={() => setPreviewTab(key)}
-                    className={`inline-flex items-center gap-1.5 rounded-control px-2.5 py-1.5 text-xs font-semibold ${
-                      previewTab === key ? 'bg-burgundy text-cream' : 'border border-line bg-card text-ink'
-                    }`}
-                  >
-                    <Icon className="h-3.5 w-3.5" />
-                    <span>{label}</span>
-                  </button>
-                ))}
-                <button
-                  type="button"
-                  onClick={() => setPreviewOpen(false)}
-                  aria-label="Close preview"
-                  className="ml-2 inline-flex h-8 w-8 items-center justify-center rounded-control border border-line bg-card text-ink hover:bg-burgundy hover:text-cream"
-                >
-                  <X className="h-4 w-4" />
-                </button>
-              </div>
-            </div>
-
-            <div className="flex flex-1 items-center justify-center overflow-auto bg-neutral-900/10 p-4">
-              {previewTab === 'owner' || previewTab === 'staff' ? (
-                <div
-                  className="grid h-full max-h-[540px] w-full max-w-4xl overflow-hidden rounded-card border shadow-rest lg:grid-cols-[200px_1fr]"
-                  style={{ backgroundColor: dashboardPalette.background, borderColor: dashboardPalette.border, color: dashboardPalette.text }}
-                >
-                  <div
-                    className="flex flex-col gap-2 p-4"
-                    style={{
-                      background: `linear-gradient(180deg, ${dashboardPalette.sidebarStart}, ${dashboardPalette.sidebarEnd})`,
-                      color: dashboardPalette.sidebarText,
-                    }}
-                  >
-                    <p className="font-display text-sm font-bold" style={{ color: dashboardPalette.sidebarAccent }}>
-                      {previewTab === 'owner' ? 'ZENTRO Owner' : 'ZENTRO Staff'}
-                    </p>
-                    <p className="text-xs opacity-80">{storeName}</p>
-                    <div className="mt-3 grid gap-1 text-xs">
-                      <span className="rounded px-2 py-1.5 font-semibold" style={{ backgroundColor: 'rgba(255,255,255,0.15)', color: dashboardPalette.sidebarAccent }}>
-                        Dashboard
-                      </span>
-                      <span className="px-2 py-1.5 opacity-80">Products</span>
-                      <span className="px-2 py-1.5 opacity-80">Orders &amp; POS</span>
-                      <span className="px-2 py-1.5 opacity-80">Inventory</span>
-                      {previewTab === 'owner' ? <span className="px-2 py-1.5 opacity-80">Reports &amp; Settings</span> : null}
-                    </div>
-                  </div>
-                  <div className="flex flex-col gap-4 p-6">
-                    <div className="flex items-center justify-between border-b pb-3" style={{ borderColor: dashboardPalette.border }}>
-                      <div>
-                        <p className="text-xs uppercase tracking-wider" style={{ color: dashboardPalette.textMuted }}>
-                          {scope === 'guest_and_dashboards' ? 'Themed Dashboard Preview' : 'Default Burgundy Dashboard Preview'}
-                        </p>
-                        <h4 className="font-display text-xl" style={{ color: dashboardPalette.primary }}>
-                          {previewTab === 'owner' ? 'Store Owner Portal' : 'Store Staff Portal'}
-                        </h4>
-                      </div>
-                      <span className="rounded px-3 py-1.5 text-xs font-semibold" style={{ backgroundColor: dashboardPalette.primary, color: dashboardPalette.onPrimary }}>
-                        Primary Action
-                      </span>
-                    </div>
-                    <div className="grid grid-cols-3 gap-3">
-                      {['Sales Today', 'Active Orders', 'Catalogue'].map((kpi, i) => (
-                        <div key={kpi} className="rounded-lg border p-3" style={{ backgroundColor: dashboardPalette.card, borderColor: dashboardPalette.border }}>
-                          <p className="text-[11px]" style={{ color: dashboardPalette.textMuted }}>{kpi}</p>
-                          <p className="mt-1 text-lg font-bold" style={{ color: dashboardPalette.chartSeries[i % 5] }}>Active</p>
-                        </div>
-                      ))}
-                    </div>
-                  </div>
-                </div>
-              ) : (
-                <iframe
-                  title="Guest Storefront Preview"
-                  src={`/store/${storeSlug}?preview_template=${encodeURIComponent(templateId)}&preview_palette=${encodeURIComponent(paletteId)}`}
-                  className="h-full rounded-card border border-line bg-white shadow-xl transition-all"
-                  style={{
-                    width: previewTab === 'mobile' ? '390px' : previewTab === 'tablet' ? '768px' : '100%',
-                  }}
-                />
-              )}
-            </div>
-          </div>
-        </div>
-      ) : null}
+      {/* Centralized Live Preview Modal */}
+      <StorefrontPreviewModal
+        open={previewOpen}
+        onClose={() => setPreviewOpen(false)}
+        templateId={templateId}
+        paletteId={paletteId}
+        customColors={customColors}
+        scope={scope}
+        templates={templates}
+        storeSlug={storeSlug}
+        storeName={storeName}
+        storeLogoUrl={storeLogoUrl}
+        initialSurface={previewSurface}
+        initialDevice={previewDevice}
+        canEdit={!lockedForOwner && contrastCheck.valid}
+        isPending={isPending}
+        onSaveDraft={() => runAction(() => onSaveDraft(currentPayload()))}
+        onPublish={() => runAction(() => onPublish(currentPayload()))}
+        onResetDefault={() => {
+          setTemplateId('royal_heritage');
+          setPaletteId('royal_heritage');
+          setCustomColors(null);
+          setScope('guest_only');
+          runAction(() => onResetDefault());
+        }}
+      />
     </div>
   );
 }

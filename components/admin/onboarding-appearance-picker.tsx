@@ -1,12 +1,12 @@
 'use client';
 
 import { useState } from 'react';
-import { Check, Eye, Monitor, Palette, ShieldCheck, Smartphone, Tablet, X } from 'lucide-react';
+import { Check, Eye } from 'lucide-react';
+import { StorefrontPreviewModal } from '@/components/studio/storefront-preview-modal';
 import {
   DEFAULT_TEMPLATES,
   PALETTE_MAP,
   isTemplateId,
-  resolveThemeTokens,
   type TemplateDefinition,
   type TemplateId,
   type ThemeScope,
@@ -28,11 +28,8 @@ export function OnboardingAppearancePicker({
   const [paletteId, setPaletteId] = useState<string>(defaultPaletteId || initialTpl);
   const [scope, setScope] = useState<ThemeScope>(defaultScope === 'guest_and_dashboards' ? 'guest_and_dashboards' : 'guest_only');
   const [previewOpen, setPreviewOpen] = useState(false);
-  const [previewTab, setPreviewTab] = useState<'desktop' | 'tablet' | 'mobile' | 'owner' | 'staff'>('desktop');
 
   const activeTemplate = DEFAULT_TEMPLATES.find((t) => t.id === templateId) ?? DEFAULT_TEMPLATES[0]!;
-  const resolved = resolveThemeTokens({ templateId, paletteId });
-  const dashboardPalette = scope === 'guest_and_dashboards' ? resolved.palette : DEFAULT_TEMPLATES[0]!.defaultPalette;
 
   const handleSelect = (tpl: TemplateDefinition) => {
     setTemplateId(tpl.id);
@@ -55,7 +52,6 @@ export function OnboardingAppearancePicker({
         <button
           type="button"
           onClick={() => {
-            setPreviewTab('desktop');
             setPreviewOpen(true);
           }}
           className="inline-flex items-center gap-1.5 rounded-control border border-line bg-cream px-3 py-1.5 text-xs font-semibold text-ink hover:border-burgundy"
@@ -100,7 +96,6 @@ export function OnboardingAppearancePicker({
                     type="button"
                     onClick={() => {
                       handleSelect(tpl);
-                      setPreviewTab('desktop');
                       setPreviewOpen(true);
                     }}
                     className="rounded-control border border-line bg-cream px-2 py-1.5 text-[11px] font-semibold text-ink hover:border-burgundy"
@@ -179,73 +174,15 @@ export function OnboardingAppearancePicker({
         </div>
       </div>
 
-      {/* Onboarding Preview Modal */}
-      {previewOpen ? (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-3" role="dialog" aria-modal="true">
-          <div className="flex max-h-[85vh] w-full max-w-4xl flex-col overflow-hidden rounded-card border border-line bg-card shadow-2xl">
-            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-line bg-cream px-4 py-3">
-              <p className="font-display text-base text-burgundy">
-                Onboarding Preview: {activeTemplate.name} ({resolved.palette.name})
-              </p>
-              <div className="flex flex-wrap items-center gap-1.5">
-                {(
-                  [
-                    ['desktop', 'Desktop', Monitor],
-                    ['tablet', 'Tablet', Tablet],
-                    ['mobile', 'Mobile', Smartphone],
-                    ['owner', 'Owner Dashboard', Palette],
-                    ['staff', 'Staff Dashboard', ShieldCheck],
-                  ] as const
-                ).map(([k, lbl, Icon]) => (
-                  <button
-                    key={k}
-                    type="button"
-                    onClick={() => setPreviewTab(k)}
-                    className={`inline-flex items-center gap-1 rounded-control px-2.5 py-1 text-xs font-semibold ${
-                      previewTab === k ? 'bg-burgundy text-cream' : 'border border-line bg-card text-ink'
-                    }`}
-                  >
-                    <Icon className="h-3.5 w-3.5" />
-                    <span>{lbl}</span>
-                  </button>
-                ))}
-                <button type="button" onClick={() => setPreviewOpen(false)} className="ml-2 rounded border border-line bg-card p-1">
-                  <X className="h-4 w-4" />
-                </button>
-              </div>
-            </div>
-            <div className="flex-1 overflow-auto p-4">
-              {previewTab === 'owner' || previewTab === 'staff' ? (
-                <div
-                  className="grid min-h-[320px] overflow-hidden rounded-card border lg:grid-cols-[180px_1fr]"
-                  style={{ backgroundColor: dashboardPalette.background, borderColor: dashboardPalette.border, color: dashboardPalette.text }}
-                >
-                  <div className="p-4" style={{ background: `linear-gradient(180deg, ${dashboardPalette.sidebarStart}, ${dashboardPalette.sidebarEnd})`, color: dashboardPalette.sidebarText }}>
-                    <p className="font-display text-sm font-bold" style={{ color: dashboardPalette.sidebarAccent }}>
-                      {previewTab === 'owner' ? 'Store Owner' : 'Store Staff'}
-                    </p>
-                    <p className="text-xs opacity-80">{storeName || 'New Store'}</p>
-                  </div>
-                  <div className="p-5">
-                    <h4 className="font-display text-lg" style={{ color: dashboardPalette.primary }}>
-                      {scope === 'guest_and_dashboards' ? `${resolved.palette.name} Dashboard` : 'Royal Heritage Burgundy Dashboard'}
-                    </h4>
-                    <p className="mt-1 text-xs" style={{ color: dashboardPalette.textMuted }}>
-                      {scope === 'guest_and_dashboards'
-                        ? 'Theme application is enabled for Owner & Staff dashboards.'
-                        : 'Guest Storefront Only mode keeps dashboards in Royal Heritage Burgundy.'}
-                    </p>
-                  </div>
-                </div>
-              ) : (
-                <div className="mx-auto overflow-hidden rounded-card border border-line bg-white shadow-sm" style={{ width: previewTab === 'mobile' ? '360px' : previewTab === 'tablet' ? '720px' : '100%' }}>
-                  <img src={activeTemplate.previewImage} alt={activeTemplate.name} className="w-full object-contain" />
-                </div>
-              )}
-            </div>
-          </div>
-        </div>
-      ) : null}
+      {/* Centralized Live Preview Modal */}
+      <StorefrontPreviewModal
+        open={previewOpen}
+        onClose={() => setPreviewOpen(false)}
+        templateId={templateId}
+        paletteId={paletteId}
+        scope={scope}
+        storeName={storeName || 'New Showroom Preview'}
+      />
     </div>
   );
 }
