@@ -7,6 +7,10 @@ import { buttonClass } from '@/components/ui/button';
 import { createSupabaseServerClient } from '@/lib/supabase/server';
 import { updateStoreAction, updateStoreBrandingAction, setStoreStatusAction, ensureShowroomQrAction } from '../actions';
 import { StoreBrandingManager } from '@/components/admin/store-branding-manager';
+import { StoreSubscriptionManager, type PlanCandidate } from '@/components/admin/store-subscription-manager';
+import { StoreAddonsManager } from '@/components/admin/store-addons-manager';
+import { getPlanExtendedConfig, getStoreEntitlementSnapshot, listStoreSubscriptionHistory } from '@/lib/services/addons-and-limits';
+import { istDate } from '@/lib/entitlements/rules';
 import { StoreForm } from '../store-form';
 
 export const dynamic = 'force-dynamic';
@@ -26,12 +30,43 @@ export default async function StoreDetailPage({
   const { data: store } = await supabase.from('stores').select('*').eq('id', id).maybeSingle();
   if (!store) notFound();
 
-  const [{ data: owners }, { data: subs }, { data: qr }, { data: settings }] = await Promise.all([
+  const [{ data: owners }, { data: qr }, { data: settings }, { data: planRows }, snapshot, history] = await Promise.all([
     supabase.from('store_owners').select('profile_id, role, is_active, profiles(full_name, phone)').eq('store_id', id),
-    supabase.from('subscriptions').select('id, status, period_end, subscription_plans(name)').eq('store_id', id).order('created_at', { ascending: false }).limit(3),
     supabase.from('qr_codes').select('id, public_url, is_active').eq('store_id', id).eq('target_type', 'showroom'),
     supabase.from('store_settings').select('opening_hours').eq('store_id', id).maybeSingle(),
+    supabase.from('subscription_plans').select('id, code, name, billing_interval, price_paise, max_products, products_unlimited, max_users, users_unlimited, features').eq('is_active', true).order('price_paise'),
+    getStoreEntitlementSnapshot(id),
+    listStoreSubscriptionHistory(id),
   ]);
+
+  const plans: PlanCandidate[] = await Promise.all(
+    (planRows ?? []).map(async (p) => {
+      const ext = await getPlanExtendedConfig({
+        id: p.id as string,
+        code: p.code as string,
+        billing_interval: p.billing_interval as string,
+        price_paise: Number(p.price_paise ?? 0),
+        max_products: (p.max_products as number | null) ?? null,
+        max_users: (p.max_users as number | null) ?? null,
+      });
+      return {
+        id: p.id as string,
+        code: p.code as string,
+        name: p.name as string,
+        monthlyPricePaise: ext.monthlyPricePaise ?? Number(p.price_paise ?? 0),
+        yearlyPricePaise: ext.yearlyPricePaise ?? Number(p.price_paise ?? 0) * 10,
+        maxProducts: (p.max_products as number | null) ?? null,
+        productsUnlimited: Boolean(p.products_unlimited),
+        maxUsers: (p.max_users as number | null) ?? null,
+        usersUnlimited: Boolean(p.users_unlimited),
+        features: (p.features as Record<string, unknown> | null) ?? {},
+      };
+    }),
+  );
+  const productsUsed = snapshot?.resources.find((r) => r.definition.key === 'products')?.used ?? 0;
+  const staffUsed = snapshot?.resources.find((r) => r.definition.key === 'staff_accounts')?.used ?? 0;
+  const storageUsed = snapshot?.resources.find((r) => r.definition.key === 'storage_mb')?.used ?? 0;
+  const todayIst = istDate();
 
   const status = store.status as string;
   const hasQr = (qr ?? []).some((q) => q.is_active);
@@ -151,23 +186,22 @@ export default async function StoreDetailPage({
         )}
       </section>
 
-      <section className="grid gap-3">
-        <h2 className="font-display text-2xl text-burgundy">Subscription</h2>
-        {!subs || subs.length === 0 ? (
-          <p className="text-sm text-ink-muted">No subscription assigned. <Link href="/admin/subscriptions" className="text-burgundy underline">Assign a plan</Link>.</p>
-        ) : (
-          <ul className="divide-y divide-line rounded-card border border-line bg-card">
-            {subs.map((s) => {
-              const plan = Array.isArray(s.subscription_plans) ? s.subscription_plans[0] : s.subscription_plans;
-              return (
-                <li key={s.id as string} className="flex flex-wrap justify-between gap-2 px-4 py-3 text-sm">
-                  <span className="font-medium text-ink">{(plan as { name?: string } | null)?.name ?? 'Plan'}</span>
-                  <span className="text-ink-muted capitalize">{s.status as string} · ends {s.period_end as string}</span>
-                </li>
-              );
-            })}
-          </ul>
-        )}
+      <section className="grid gap-4">
+        <h2 className="font-display text-2xl text-burgundy">Subscription &amp; Plan Management</h2>
+        <StoreSubscriptionManager
+          storeId={id}
+          currentPlan={snapshot?.currentPlan ?? null}
+          plans={plans}
+          usage={{ products: productsUsed, staff: staffUsed, storageMb: storageUsed }}
+          activeAddons={snapshot?.activeAddons ?? []}
+          history={history}
+          todayIst={todayIst}
+        />
+      </section>
+
+      <section className="grid gap-4">
+        <h2 className="font-display text-2xl text-burgundy">Store-Specific Add-ons</h2>
+        <StoreAddonsManager storeId={id} addons={snapshot?.allAddons ?? []} todayIst={todayIst} />
       </section>
     </div>
   );

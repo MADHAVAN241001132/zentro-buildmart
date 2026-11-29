@@ -3,9 +3,11 @@ import { createSupabaseServerClient } from '@/lib/supabase/server';
 import { FEATURE_KEYS } from '@/lib/validation/admin';
 import { FeatureFlagToggle } from '@/components/admin/feature-flag-toggle';
 import { StoreSelector } from '@/components/admin/store-selector';
+import { ESSENTIAL_CORE_FEATURES } from '@/lib/entitlements/rules';
 import {
   ShoppingCart, CreditCard, Layers, Clipboard, Truck, Tag, Package,
-  ShoppingBag, Camera, QrCode, Home, Upload, BarChart2,
+  ShoppingBag, Camera, QrCode, Home, Upload, BarChart2, Calculator,
+  GitCompare, Globe, Heart, RotateCcw, FileText, Boxes, Building2, Lock, ShieldCheck,
 } from 'lucide-react';
 
 export const dynamic = 'force-dynamic';
@@ -112,6 +114,69 @@ const FEATURE_META: Record<FeatureKey, FeatureMeta> = {
     icon: <QrCode className="h-4 w-4" />,
     scope: 'owner',
   },
+  tile_calculator: {
+    label: 'Tile Calculator',
+    description: 'Interactive room area & tile box calculator for guests.',
+    category: 'Guest Shopping',
+    icon: <Calculator className="h-4 w-4" />,
+    scope: 'guest',
+  },
+  product_compare: {
+    label: 'Product Compare',
+    description: 'Side-by-side product comparison buttons and compare page.',
+    category: 'Guest Shopping',
+    icon: <GitCompare className="h-4 w-4" />,
+    scope: 'guest',
+  },
+  tamil_language: {
+    label: 'Tamil Language',
+    description: 'Allow guests to switch storefront language between English and Tamil.',
+    category: 'Guest Shopping',
+    icon: <Globe className="h-4 w-4" />,
+    scope: 'guest',
+  },
+  wishlist: {
+    label: 'Wishlist',
+    description: 'Allow guests to save favourite products to a wishlist.',
+    category: 'Guest Shopping',
+    icon: <Heart className="h-4 w-4" />,
+    scope: 'guest',
+  },
+  orders: {
+    label: 'Orders & Checkout',
+    description: 'Enable new guest order placement and checkout flows.',
+    category: 'Store Management',
+    icon: <ShoppingBag className="h-4 w-4" />,
+    scope: 'both',
+  },
+  refund_requests: {
+    label: 'Refund Requests',
+    description: 'Allow customers to submit new refund requests for paid orders.',
+    category: 'Store Management',
+    icon: <RotateCcw className="h-4 w-4" />,
+    scope: 'both',
+  },
+  suppliers: {
+    label: 'Suppliers',
+    description: 'Supplier directory and vendor management.',
+    category: 'Store Management',
+    icon: <Building2 className="h-4 w-4" />,
+    scope: 'owner',
+  },
+  inventory_management: {
+    label: 'Inventory Management',
+    description: 'Stock adjustments, movements, warehouse tracking, and low-stock alerts.',
+    category: 'Store Management',
+    icon: <Boxes className="h-4 w-4" />,
+    scope: 'owner',
+  },
+  pdf_exports: {
+    label: 'PDF Export & Reports',
+    description: 'Store-branded PDF catalogues, inventory reports, and module exports.',
+    category: 'Business Admin',
+    icon: <FileText className="h-4 w-4" />,
+    scope: 'owner',
+  },
 };
 
 const CATEGORIES = ['Guest Shopping', 'Payment', 'Smart Planning', 'Store Management', 'Business Admin'];
@@ -182,6 +247,40 @@ export default async function FeatureFlagsPage({
               </span>
             </div>
           </div>
+
+          {/* Essential Core Features (Always Enabled & Locked) */}
+          <section className="rounded-card border border-gold/40 bg-card shadow-rest">
+            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-line bg-cream/60 px-5 py-4">
+              <div>
+                <h2 className="flex items-center gap-2 font-display text-lg text-burgundy">
+                  <ShieldCheck className="h-5 w-5 text-gold" />
+                  Essential Core Features
+                </h2>
+                <p className="mt-0.5 text-xs text-ink-muted">
+                  Mandatory platform capabilities required for every store. Automatically assigned on onboarding and locked against disabling.
+                </p>
+              </div>
+              <span className="inline-flex items-center gap-1 rounded-full bg-success/10 px-3 py-1 text-xs font-semibold text-success">
+                <Lock className="h-3 w-3" /> Always Enabled · Required for all stores
+              </span>
+            </div>
+            <ul className="divide-y divide-line">
+              {ESSENTIAL_CORE_FEATURES.map((ef) => (
+                <li key={ef.key} className="flex flex-wrap items-center justify-between gap-3 px-4 py-3 sm:px-5">
+                  <div className="min-w-0 flex-1">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <span className="font-semibold text-ink">{ef.name}</span>
+                      <span className="rounded-full bg-cream px-2 py-0.5 text-[11px] font-semibold text-burgundy">{ef.portal}</span>
+                    </div>
+                    <p className="mt-0.5 text-xs text-ink-muted">{ef.description}</p>
+                  </div>
+                  <span className="inline-flex shrink-0 items-center gap-1.5 rounded-control border border-success/30 bg-success/10 px-3 py-1.5 text-xs font-semibold text-success">
+                    <Lock className="h-3.5 w-3.5" /> Locked ON
+                  </span>
+                </li>
+              ))}
+            </ul>
+          </section>
 
           {/* Feature list by category */}
           {selectedStore && (

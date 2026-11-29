@@ -22,6 +22,7 @@ import { MarketingEnquiryForm } from '@/components/marketing/enquiry-form';
 import { MarketingFooter } from '@/components/marketing/footer';
 import { Phone } from 'lucide-react';
 import { createSupabaseServerClient } from '@/lib/supabase/server';
+import { getPlanExtendedConfig } from '@/lib/services/addons-and-limits';
 import type { PublicSubscriptionPlan } from '@/components/marketing/pricing-solutions';
 
 export const dynamic = 'force-dynamic';
@@ -48,7 +49,19 @@ export default async function PlatformHome() {
       .select('id, code, name, description, billing_interval, price_paise, max_products, products_unlimited, max_users, users_unlimited, features')
       .eq('is_active', true)
       .order('price_paise', { ascending: true });
-    activePlans = (data ?? []) as PublicSubscriptionPlan[];
+    const rawPlans = (data ?? []) as PublicSubscriptionPlan[];
+    activePlans = await Promise.all(
+      rawPlans.map(async (plan) => {
+        const ext = await getPlanExtendedConfig(plan);
+        return {
+          ...plan,
+          monthly_price_paise: ext.monthlyPricePaise,
+          yearly_price_paise: ext.yearlyPricePaise,
+          storage_mb: ext.resourceLimits.storage_mb ?? null,
+          ai_visualizations_monthly: ext.serviceLimits.ai_visualizations_monthly ?? null,
+        };
+      }),
+    );
   } catch {
     activePlans = [];
   }

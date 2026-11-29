@@ -3,6 +3,8 @@ import { EmptyState } from '@/components/ui/empty-state';
 import { PageHeader } from '@/components/owner/page-header';
 import { formatINR } from '@/lib/money';
 import { requireOwnerPermission } from '@/lib/services/owner';
+import { isFeatureEnabled } from '@/lib/services/entitlements';
+import { PdfExportTrigger } from '@/components/owner/pdf-export-trigger';
 import { createSupabaseServerClient } from '@/lib/supabase/server';
 import { StockForms } from './stock-forms';
 
@@ -27,11 +29,16 @@ export default async function InventoryPage({ searchParams }: { searchParams: Pr
   const q = sp.q?.trim().toLowerCase() ?? '';
   const lowOnly = sp.low === '1';
   const supabase = await createSupabaseServerClient();
-  const { data, error } = await supabase
-    .from('inventory')
-    .select('variant_id, on_hand, reserved, damaged, incoming, reorder_level, product_variants(id, sku, label, cost_price_paise, sale_price_paise, products(name, status))')
-    .eq('store_id', owner.storeId)
-    .limit(1000);
+  const [{ data, error }, hasPdf, hasReports] = await Promise.all([
+    supabase
+      .from('inventory')
+      .select('variant_id, on_hand, reserved, damaged, incoming, reorder_level, product_variants(id, sku, label, cost_price_paise, sale_price_paise, products(name, status))')
+      .eq('store_id', owner.storeId)
+      .limit(1000),
+    isFeatureEnabled(owner.storeId, 'pdf_exports'),
+    isFeatureEnabled(owner.storeId, 'reports'),
+  ]);
+  const canPdfExport = hasPdf || hasReports;
   if (error) return <EmptyState title="Could not load stock" body="Refresh the page and try again." />;
 
   const all = ((data ?? []) as unknown as Row[]).filter((r) => r.product_variants?.products?.status === 'active');
@@ -46,7 +53,12 @@ export default async function InventoryPage({ searchParams }: { searchParams: Pr
 
   return (
     <div className="grid gap-6">
-      <PageHeader eyebrow="Stock" title="Inventory" description="Available stock is on hand minus units reserved for customers. Changes are recorded in the stock history." />
+      <PageHeader
+        eyebrow="Stock"
+        title="Inventory"
+        description="Available stock is on hand minus units reserved for customers. Changes are recorded in the stock history."
+        actions={canPdfExport ? <PdfExportTrigger module="inventory" label="Export PDF" /> : undefined}
+      />
 
       <ul className="grid grid-cols-1 gap-4 sm:grid-cols-3">
         <li className="rounded-card border border-line bg-card p-5"><p className="text-xs uppercase tracking-wide text-ink-muted">Stock valuation (at cost)</p><p className="mt-2 font-display text-2xl">{formatINR(valuation)}</p></li>

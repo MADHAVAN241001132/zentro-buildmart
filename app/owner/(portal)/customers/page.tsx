@@ -3,6 +3,8 @@ import { PageHeader } from '@/components/owner/page-header';
 import { EmptyState } from '@/components/ui/empty-state';
 import { createSupabaseServerClient } from '@/lib/supabase/server';
 import { requireOwnerPermission } from '@/lib/services/owner';
+import { isFeatureEnabled } from '@/lib/services/entitlements';
+import { PdfExportTrigger } from '@/components/owner/pdf-export-trigger';
 import { formatINR } from '@/lib/money';
 import { summarise, type LedgerRow } from '@/lib/services/credit';
 import { CustomerForm } from './customer-forms';
@@ -11,17 +13,20 @@ import { createCustomerAction } from './actions';
 export const dynamic = 'force-dynamic';
 
 export default async function CustomersPage({ searchParams }: { searchParams: Promise<{ q?: string; overdue?: string }> }) {
-  await requireOwnerPermission('customer_management');
+  const owner = await requireOwnerPermission('customer_management');
   const sp = await searchParams;
   const q = (sp.q ?? '').replace(/[%_,()]/g, '').trim().slice(0, 60);
   const onlyOverdue = sp.overdue === '1';
   const supabase = await createSupabaseServerClient();
   let query = supabase.from('customers').select('id, full_name, mobile, is_credit_approved, credit_limit_paise').order('full_name').limit(500);
   if (q) query = query.or(`full_name.ilike.%${q}%,mobile.ilike.%${q}%`);
-  const [{ data: customers }, { data: ledger }] = await Promise.all([
+  const [{ data: customers }, { data: ledger }, hasPdf, hasReports] = await Promise.all([
     query,
     supabase.from('credit_ledger').select('id, customer_id, entry_type, amount_paise, due_on, note, created_at').limit(20000),
+    isFeatureEnabled(owner.storeId, 'pdf_exports'),
+    isFeatureEnabled(owner.storeId, 'reports'),
   ]);
+  const canPdfExport = hasPdf || hasReports;
 
   const today = new Date().toISOString().slice(0, 10);
   const byCustomer = new Map<string, LedgerRow[]>();
@@ -38,7 +43,12 @@ export default async function CustomersPage({ searchParams }: { searchParams: Pr
 
   return (
     <div className="grid gap-8">
-      <PageHeader eyebrow="Customers" title="Customers and credit" description="Customer profiles, credit limits and outstanding balances. Overdue means open credit sales past their due date." />
+      <PageHeader
+        eyebrow="Customers"
+        title="Customers and credit"
+        description="Customer profiles, credit limits and outstanding balances. Overdue means open credit sales past their due date."
+        actions={canPdfExport ? <PdfExportTrigger module="customers" label="Export PDF" /> : undefined}
+      />
       <section className="grid gap-3">
         <h2 className="font-display text-2xl text-burgundy">Add a customer</h2>
         <CustomerForm action={createCustomerAction} submitLabel="Add customer" />

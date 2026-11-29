@@ -49,17 +49,26 @@ const FEATURE_LABELS: Record<(typeof FEATURE_KEYS)[number], { label: string; des
   online_payments: { label: 'Online Payments', desc: 'Accept UPI, cards & NetBanking at guest checkout', category: 'Commerce & Orders' },
   pos_billing: { label: 'POS Billing', desc: 'Point-of-sale in-store cashier terminal & thermal bills', category: 'Commerce & Orders' },
   quotations: { label: 'Quotations', desc: 'Create, share & PDF-export customer estimates', category: 'Commerce & Orders' },
+  orders: { label: 'Orders Management', desc: 'Online & storefront order processing and fulfilment', category: 'Commerce & Orders' },
+  refund_requests: { label: 'Refund Requests', desc: 'Customer refund workflow, approvals & reversals', category: 'Commerce & Orders' },
   delivery: { label: 'Delivery Management', desc: 'Dispatch tracking & delivery order statuses', category: 'Commerce & Orders' },
   coupons: { label: 'Coupons & Promos', desc: 'Promo codes & cart percentage discounts', category: 'Commerce & Orders' },
 
   room_visualiser: { label: 'Room Visualizer', desc: 'Interactive room tile preview & live wall styling', category: 'Customer Experience' },
+  tile_calculator: { label: 'Tile Calculator', desc: 'Guest & in-store tile box & area estimator', category: 'Customer Experience' },
+  product_compare: { label: 'Product Compare', desc: 'Side-by-side product specification comparison', category: 'Customer Experience' },
+  wishlist: { label: 'Customer Wishlist', desc: 'Save favourite products & share lists on storefront', category: 'Customer Experience' },
+  tamil_language: { label: 'Tamil Language (தமிழ்)', desc: 'Bilingual Tamil storefront & UI translation toggle', category: 'Customer Experience' },
   house_project_planner: { label: 'House Project Planner', desc: 'Room-by-room requirement checklists & quotes', category: 'Customer Experience' },
   credit_ledger: { label: 'Customer Credit Ledger', desc: 'Track customer balances, credit terms & repayments', category: 'Customer Experience' },
 
   tile_batches: { label: 'Tile Batches', desc: 'Track tile shade variations & warehouse batches', category: 'Operations & Stock' },
+  inventory_management: { label: 'Inventory Management', desc: 'Stock levels, adjustments & reorder alerts', category: 'Operations & Stock' },
+  suppliers: { label: 'Suppliers Directory', desc: 'Manage vendor contacts, GST & payable balances', category: 'Operations & Stock' },
   purchase_orders: { label: 'Purchase Orders', desc: 'Supplier procurement, GRNs & supplier ledgers', category: 'Operations & Stock' },
   bulk_imports: { label: 'Bulk Imports', desc: 'Excel/CSV catalogue import & bulk price updates', category: 'Operations & Stock' },
   reports: { label: 'Reports & Exports', desc: 'Financial dashboards, GST exports & sales trends', category: 'Operations & Stock' },
+  pdf_exports: { label: 'PDF Exports', desc: 'Downloadable PDF catalogues, quotes & statements', category: 'Operations & Stock' },
   qr_scan_analytics: { label: 'QR Scan Analytics', desc: 'Track in-store customer QR scans & store entries', category: 'Operations & Stock' },
 };
 

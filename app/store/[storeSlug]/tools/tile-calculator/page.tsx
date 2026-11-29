@@ -2,6 +2,7 @@ import type { InputHTMLAttributes } from 'react';
 import { notFound } from 'next/navigation';
 import { calculateTiles, TileInputError, type LengthUnit } from '@/lib/calculator/tiles';
 import { formatINR, parseRupeesToPaise } from '@/lib/money';
+import { isFeatureEnabled } from '@/lib/services/entitlements';
 import { getStoreBySlug } from '@/lib/services/storefront';
 
 export const dynamic = 'force-dynamic';
@@ -25,6 +26,7 @@ export default async function TileCalculatorPage({
   const sp = await searchParams;
   const store = await getStoreBySlug(storeSlug);
   if (!store) notFound();
+  if (!(await isFeatureEnabled(store.id, 'tile_calculator'))) notFound();
 
   const unit = (UNITS as string[]).includes(sp.unit ?? '') ? (sp.unit as LengthUnit) : 'ft';
   const length = num(sp.length);

@@ -3,6 +3,8 @@ import { PageHeader } from '@/components/owner/page-header';
 import { EmptyState } from '@/components/ui/empty-state';
 import { createSupabaseServerClient } from '@/lib/supabase/server';
 import { requireOwnerPermission } from '@/lib/services/owner';
+import { isFeatureEnabled } from '@/lib/services/entitlements';
+import { PdfExportTrigger } from '@/components/owner/pdf-export-trigger';
 import { formatINR } from '@/lib/money';
 import { createSupplierAction } from './actions';
 import { SupplierForm } from './supplier-form';
@@ -10,20 +12,28 @@ import { SupplierForm } from './supplier-form';
 export const dynamic = 'force-dynamic';
 
 export default async function SuppliersPage() {
-  await requireOwnerPermission('supplier_management');
+  const owner = await requireOwnerPermission('supplier_management');
   const supabase = await createSupabaseServerClient();
-  const [{ data: suppliers }, { data: invoices }, { data: payments }] = await Promise.all([
+  const [{ data: suppliers }, { data: invoices }, { data: payments }, hasPdf, hasReports] = await Promise.all([
     supabase.from('suppliers').select('id, name, phone, gstin, payment_terms_days, is_active').order('name'),
     supabase.from('supplier_invoices').select('supplier_id, amount_paise'),
     supabase.from('supplier_payments').select('supplier_id, amount_paise'),
+    isFeatureEnabled(owner.storeId, 'pdf_exports'),
+    isFeatureEnabled(owner.storeId, 'reports'),
   ]);
+  const canPdfExport = hasPdf || hasReports;
   const owed = new Map<string, number>();
   for (const i of invoices ?? []) owed.set(i.supplier_id as string, (owed.get(i.supplier_id as string) ?? 0) + Number(i.amount_paise));
   for (const p of payments ?? []) owed.set(p.supplier_id as string, (owed.get(p.supplier_id as string) ?? 0) - Number(p.amount_paise));
 
   return (
     <div className="grid gap-8">
-      <PageHeader eyebrow="Purchasing" title="Suppliers" description="Supplier details, GST numbers, purchase history and what is still owed to each supplier." />
+      <PageHeader
+        eyebrow="Purchasing"
+        title="Suppliers"
+        description="Supplier details, GST numbers, purchase history and what is still owed to each supplier."
+        actions={canPdfExport ? <PdfExportTrigger module="suppliers" label="Export PDF" /> : undefined}
+      />
       <section className="grid gap-3">
         <h2 className="font-display text-2xl text-burgundy">Add a supplier</h2>
         <SupplierForm action={createSupplierAction} defaults={{}} submitLabel="Add supplier" />

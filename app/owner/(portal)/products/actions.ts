@@ -8,6 +8,7 @@ import { productSchema, variantSchema, slugFor, issuesToFields } from '@/lib/val
 import { attachNewProductImages, type ChosenPhoto } from '@/lib/services/storage';
 import { MAX_PRODUCT_IMAGES } from '@/lib/storage/image-policy';
 import { entitlementErrorFrom } from '@/lib/services/entitlements';
+import { checkResourceLimit } from '@/lib/services/addons-and-limits';
 
 export interface ProductActionState {
   ok: boolean;
@@ -109,6 +110,8 @@ function productRow(data: ReturnType<typeof productSchema.parse>, slug: string) 
  */
 export async function createProductAction(_prev: ProductActionState, formData: FormData): Promise<ProductActionState> {
   const owner = await requireOwnerPermission('product_management');
+  const limitError = await checkResourceLimit(owner.storeId, 'products', 1);
+  if (limitError) return FAIL(limitError);
 
   const product = productSchema.safeParse(productFields(formData));
   const variant = variantSchema.safeParse(variantFields(formData));

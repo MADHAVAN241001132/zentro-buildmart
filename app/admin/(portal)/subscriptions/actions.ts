@@ -6,7 +6,8 @@ import { recordAdminAudit } from '@/lib/services/audit';
 import { createSupabaseServerClient } from '@/lib/supabase/server';
 import { parseRupeesToPaise } from '@/lib/money';
 import { planSchema, subscriptionSchema } from '@/lib/validation/admin';
-import { PREMIUM_FEATURE_KEYS } from '@/lib/entitlements/rules';
+import { PREMIUM_FEATURE_KEYS, RESOURCE_DEFINITIONS, type ResourceLimitKey } from '@/lib/entitlements/rules';
+import { savePlanExtendedConfig } from '@/lib/services/addons-and-limits';
 import { issuesToFields } from '@/lib/validation/owner';
 
 export interface SubscriptionState {
@@ -22,6 +23,41 @@ function planFeaturesFrom(fd: FormData, base: Record<string, unknown> = {}): Rec
   const features: Record<string, unknown> = { ...base };
   for (const key of PLAN_FEATURE_FIELDS) features[key] = fd.get(`feature_${key}`) === 'on';
   return features;
+}
+
+function extractExtendedConfig(fd: FormData, primaryPricePaise: number, billingInterval: string) {
+  const get = (k: string) => (typeof fd.get(k) === 'string' ? (fd.get(k) as string).trim() : '');
+  const monthlyRupees = parseRupeesToPaise(get('monthlyPriceRupees'));
+  const yearlyRupees = parseRupeesToPaise(get('yearlyPriceRupees'));
+  const onboardingRupees = parseRupeesToPaise(get('onboardingFeeRupees'));
+  const amcRupees = parseRupeesToPaise(get('amcRupees'));
+  const fullPurchaseRupees = parseRupeesToPaise(get('fullPurchaseRupees'));
+
+  const resourceLimits: Partial<Record<ResourceLimitKey, number>> = {};
+  const serviceLimits: Partial<Record<ResourceLimitKey, number>> = {};
+  for (const def of RESOURCE_DEFINITIONS) {
+    const raw = get(`limit_${def.key}`);
+    if (raw !== '' && /^\d+$/.test(raw)) {
+      const val = Number(raw);
+      if (def.category === 'third_party') serviceLimits[def.key] = val;
+      else resourceLimits[def.key] = val;
+    }
+  }
+
+  return {
+    monthlyPricePaise: monthlyRupees ?? (billingInterval === 'monthly' ? primaryPricePaise : null),
+    yearlyPricePaise: yearlyRupees ?? (billingInterval === 'annual' ? primaryPricePaise : null),
+    onboardingFeePaise: onboardingRupees,
+    amcPaise: amcRupees,
+    fullPurchasePaise: fullPurchaseRupees,
+    resourceLimits,
+    serviceLimits,
+    addonConfig: {
+      allowCapacityAddons: get('allowCapacityAddons') === 'on' || fd.get('allowCapacityAddons') === 'on',
+      allowFeatureAddons: get('allowFeatureAddons') === 'on' || fd.get('allowFeatureAddons') === 'on',
+      addonNotes: get('addonNotes') || null,
+    },
+  };
 }
 
 function planFieldsFrom(fd: FormData, code: string) {
@@ -68,6 +104,7 @@ export async function createPlanAction(_prev: SubscriptionState, fd: FormData): 
     .single();
   if (error || !data) return { ok: false, message: error?.code === '23505' ? 'A plan with that code already exists' : 'Could not create the plan' };
 
+  await savePlanExtendedConfig(data.id as string, extractExtendedConfig(fd, price, parsed.data.billingInterval));
   await recordAdminAudit({ actorId: admin.userId, action: 'plan.created', entityType: 'subscription_plan', entityId: data.id as string, after: { code: parsed.data.code, price_paise: price, max_products: parsed.data.maxProducts, products_unlimited: parsed.data.productsUnlimited, max_users: parsed.data.maxUsers, users_unlimited: parsed.data.usersUnlimited, features } });
   revalidatePath('/admin/subscriptions');
   revalidatePath('/');
@@ -112,6 +149,7 @@ export async function updatePlanAction(planId: string, _prev: SubscriptionState,
   const { error } = await supabase.from('subscription_plans').update(after).eq('id', planId);
   if (error) return { ok: false, message: error.message.includes('limit') ? 'The limit must be a positive number or unlimited' : 'Could not save the plan' };
 
+  await savePlanExtendedConfig(planId, extractExtendedConfig(fd, price, parsed.data.billingInterval));
   await recordAdminAudit({
     actorId: admin.userId,
     action: 'plan.updated',

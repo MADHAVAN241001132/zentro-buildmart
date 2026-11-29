@@ -4,11 +4,12 @@ import {
   COMMERCE_STATES,
   classifyDatabaseLimitMessage,
   coveringRow,
-  featureDecision,
+  featureDecisionWithAddons,
   istDate,
   type SubscriptionRow,
   type SubscriptionState,
 } from '@/lib/entitlements/rules';
+import { listStoreAddons } from '@/lib/services/addons-and-limits';
 import { FEATURE_KEYS } from '@/lib/validation/admin';
 
 export type FeatureKey = (typeof FEATURE_KEYS)[number];
@@ -42,11 +43,20 @@ const FEATURE_MESSAGE: Record<FeatureKey, string> = {
   coupons: 'Coupons are not enabled for this store.',
   tile_batches: 'Tile batches are not enabled for this store.',
   purchase_orders: 'Purchasing is not enabled for this store.',
+  suppliers: 'Supplier management is not enabled for this store.',
+  inventory_management: 'Inventory management is not enabled for this store.',
+  orders: 'Order placement and management is not enabled for this store.',
+  refund_requests: 'New refund requests are not enabled for this store.',
   room_visualiser: 'The Room Visualizer is not enabled for this store.',
   qr_scan_analytics: 'QR analytics is not enabled for this store.',
   house_project_planner: 'The House Project Planner is not enabled for this store.',
+  tile_calculator: 'The Tile Calculator is not enabled for this store.',
+  product_compare: 'Product comparison is not enabled for this store.',
+  tamil_language: 'Tamil language selection is not enabled for this store.',
+  wishlist: 'Wishlist is not enabled for this store.',
   bulk_imports: 'Bulk imports are not enabled for this store.',
   reports: 'Reports and exports are not enabled for this store.',
+  pdf_exports: 'PDF catalogue and report exports are not enabled for this store.',
 };
 
 
@@ -113,13 +123,14 @@ export async function isFeatureEnabled(storeId: string, key: FeatureKey): Promis
 export async function getStoreEnabledFeatures(storeId: string): Promise<Set<FeatureKey>> {
   try {
     const admin = createSupabaseAdminClient();
-    const [stateRes, flagsRes, subsRes] = await Promise.all([
+    const [stateRes, flagsRes, subsRes, addons] = await Promise.all([
       admin.rpc('zb_subscription_state', { p_store: storeId }),
       admin.from('feature_flags').select('feature_key, enabled').eq('store_id', storeId),
       admin
         .from('subscriptions')
         .select('status, period_start, period_end, grace_ends_on, subscription_plans(features)')
         .eq('store_id', storeId),
+      listStoreAddons(storeId),
     ]);
     if (stateRes.error || typeof stateRes.data !== 'string' || flagsRes.error || subsRes.error) {
       return new Set();
@@ -147,9 +158,10 @@ export async function getStoreEnabledFeatures(storeId: string): Promise<Set<Feat
       }
     }
 
+    const today = istDate();
     const enabled = new Set<FeatureKey>();
     for (const key of FEATURE_KEYS) {
-      if (featureDecision(state, flagMap.get(key), planFeatures, key)) {
+      if (featureDecisionWithAddons(state, flagMap.get(key), planFeatures, key, addons, today)) {
         enabled.add(key);
       }
     }

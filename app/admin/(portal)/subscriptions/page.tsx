@@ -4,6 +4,7 @@ import { createSupabaseServerClient } from '@/lib/supabase/server';
 import { formatINR } from '@/lib/money';
 import { PlanForm, PlanEditForm, AssignForm, RenewForm, AllowanceForm, type EditablePlan } from './forms';
 import { revokeAllowanceAction, setPlanActiveAction, setSubscriptionStatusAction } from './actions';
+import { getPlanExtendedConfig } from '@/lib/services/addons-and-limits';
 import { ACTIVE_STORE_CONTEXT, daysUntilExpiry, isExpiringSoon, istDate, subscriptionState, usageSummary, type SubscriptionRow, type UsageSummary } from '@/lib/entitlements/rules';
 
 type UsageRow = { store_id: string; products_count: number; users_count: number };
@@ -33,6 +34,19 @@ export default async function SubscriptionsPage() {
   const usageByStore = new Map<string, UsageRow>();
   for (const row of (usageData ?? []) as UsageRow[]) usageByStore.set(row.store_id, row);
 
+  const planExtMap = new Map<string, Awaited<ReturnType<typeof getPlanExtendedConfig>>>();
+  for (const p of plans ?? []) {
+    const ext = await getPlanExtendedConfig({
+      id: p.id as string,
+      code: p.code as string,
+      billing_interval: p.billing_interval as string,
+      price_paise: p.price_paise as number,
+      max_products: (p.max_products as number | null) ?? null,
+      max_users: (p.max_users as number | null) ?? null,
+    });
+    planExtMap.set(p.id as string, ext);
+  }
+
   return (
     <div className="grid gap-8">
       <PageHeader eyebrow="Billing" title="Subscriptions" description="Plans, store assignments, renewals and limits. Product and user limits and premium features are enforced by the database and by the owner actions." />
@@ -45,12 +59,17 @@ export default async function SubscriptionsPage() {
             <li key={p.id as string}>
               <div className="grid gap-2 px-4 py-3 text-sm sm:flex sm:flex-wrap sm:items-center sm:justify-between sm:gap-3">
                 <span className="font-medium text-ink">{p.name as string} <span className="text-ink-muted">({p.code as string})</span>{p.is_active ? null : <span className="ml-2 text-xs text-ink-muted">Inactive</span>}</span>
-                <span className="text-xs text-ink-muted sm:text-sm">{formatINR(p.price_paise as number)} / {p.billing_interval as string}{p.products_unlimited ? ' · unlimited products' : ` · up to ${p.max_products as number} products`}{p.users_unlimited ? ' · unlimited users' : ` · up to ${p.max_users as number} users`}</span>
+                <span className="text-xs text-ink-muted sm:text-sm">
+                  {planExtMap.get(p.id as string)?.monthlyPricePaise ? `${formatINR(planExtMap.get(p.id as string)!.monthlyPricePaise!)}/mo` : formatINR(p.price_paise as number)}
+                  {planExtMap.get(p.id as string)?.yearlyPricePaise ? ` · ${formatINR(planExtMap.get(p.id as string)!.yearlyPricePaise!)}/yr` : ''}
+                  {p.products_unlimited ? ' · unlimited products' : ` · up to ${p.max_products as number} products`}
+                  {p.users_unlimited ? ' · unlimited users' : ` · up to ${p.max_users as number} users`}
+                </span>
                 <div className="flex flex-wrap items-center gap-3">
                   <details className="w-full text-sm sm:w-auto">
                     <summary className="cursor-pointer text-burgundy">Edit</summary>
                     <div className="mt-3 rounded-card border border-line bg-cream/40">
-                      <PlanEditForm plan={{ id: p.id as string, code: p.code as string, name: p.name as string, description: (p.description as string | null) ?? null, billing_interval: p.billing_interval as string, price_paise: p.price_paise as number, max_products: (p.max_products as number | null) ?? null, products_unlimited: Boolean(p.products_unlimited), max_users: (p.max_users as number | null) ?? null, users_unlimited: Boolean(p.users_unlimited), is_active: Boolean(p.is_active), features: (p.features as Record<string, unknown> | null) ?? null } as EditablePlan} />
+                      <PlanEditForm plan={{ id: p.id as string, code: p.code as string, name: p.name as string, description: (p.description as string | null) ?? null, billing_interval: p.billing_interval as string, price_paise: p.price_paise as number, max_products: (p.max_products as number | null) ?? null, products_unlimited: Boolean(p.products_unlimited), max_users: (p.max_users as number | null) ?? null, users_unlimited: Boolean(p.users_unlimited), is_active: Boolean(p.is_active), features: (p.features as Record<string, unknown> | null) ?? null, extended: planExtMap.get(p.id as string) } as EditablePlan} />
                     </div>
                   </details>
                   <form action={setPlanActiveAction}>

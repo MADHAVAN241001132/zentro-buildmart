@@ -30,6 +30,11 @@ export function SiteHeader({
   locale = 'en',
   showVisualizer = false,
   showProjects = false,
+  showTileCalculator = true,
+  showCompare = true,
+  showWishlist = true,
+  showTamilLanguage = true,
+  showOrders = true,
 }: {
   storeSlug: string;
   storeName: string;
@@ -40,22 +45,28 @@ export function SiteHeader({
   locale?: Locale;
   showVisualizer?: boolean;
   showProjects?: boolean;
+  showTileCalculator?: boolean;
+  showCompare?: boolean;
+  showWishlist?: boolean;
+  showTamilLanguage?: boolean;
+  showOrders?: boolean;
 }) {
   const pathname = usePathname();
   const router = useRouter();
   const [moreOpen, setMoreOpen] = useState(false);
   const base = `/store/${storeSlug}`;
-  const t = (key: Parameters<typeof translate>[1], vars?: Record<string, string | number>) => translate(locale, key, vars);
+  const effectiveLocale: Locale = showTamilLanguage ? locale : 'en';
+  const t = (key: Parameters<typeof translate>[1], vars?: Record<string, string | number>) => translate(effectiveLocale, key, vars);
   const counted = (label: string, n: number) => (n > 0 ? `${label} (${n})` : label);
 
   const isActive = (href: string, exact = false) =>
     exact ? pathname === href : pathname === href || pathname.startsWith(`${href}/`);
 
   const secondaryItems = [
-    { href: `${base}/tools/tile-calculator`, label: t('nav.tileCalculator'), icon: Calculator, visible: true, count: 0 },
+    { href: `${base}/tools/tile-calculator`, label: t('nav.tileCalculator'), icon: Calculator, visible: showTileCalculator, count: 0 },
     { href: `${base}/projects`, label: t('nav.projects'), icon: Ruler, visible: showProjects, count: 0 },
     { href: `${base}/visualizer`, label: t('nav.visualizer'), icon: Camera, visible: showVisualizer, count: 0 },
-    { href: `${base}/wishlist`, label: t('nav.wishlist'), icon: Heart, visible: true, count: wishlistCount },
+    { href: `${base}/wishlist`, label: t('nav.wishlist'), icon: Heart, visible: showWishlist, count: wishlistCount },
   ].filter((item) => item.visible);
 
   const moreActive = secondaryItems.some((item) => isActive(item.href));
@@ -96,12 +107,16 @@ export function SiteHeader({
             <Link href={`${base}/category/all`} className={`hover:text-burgundy ${isActive(`${base}/category`) ? 'font-semibold text-burgundy' : ''}`}>
               {t('nav.products')}
             </Link>
-            <Link href={`${base}/tools/tile-calculator`} className={`hover:text-burgundy ${isActive(`${base}/tools/tile-calculator`) ? 'font-semibold text-burgundy' : ''}`}>
-              {t('nav.tileCalculator')}
-            </Link>
-            <Link href={`${base}/compare`} className={`hover:text-burgundy ${isActive(`${base}/compare`) ? 'font-semibold text-burgundy' : ''}`}>
-              {counted(t('nav.compare'), compareCount)}
-            </Link>
+            {showTileCalculator ? (
+              <Link href={`${base}/tools/tile-calculator`} className={`hover:text-burgundy ${isActive(`${base}/tools/tile-calculator`) ? 'font-semibold text-burgundy' : ''}`}>
+                {t('nav.tileCalculator')}
+              </Link>
+            ) : null}
+            {showCompare ? (
+              <Link href={`${base}/compare`} className={`hover:text-burgundy ${isActive(`${base}/compare`) ? 'font-semibold text-burgundy' : ''}`}>
+                {counted(t('nav.compare'), compareCount)}
+              </Link>
+            ) : null}
             {showVisualizer ? (
               <Link href={`${base}/visualizer`} className={`hover:text-burgundy ${isActive(`${base}/visualizer`) ? 'font-semibold text-burgundy' : ''}`}>
                 {t('nav.visualizer')}
@@ -115,38 +130,44 @@ export function SiteHeader({
           </nav>
 
           <div className="flex shrink-0 items-center gap-1 sm:gap-2">
-            <Suspense fallback={null}>
-              <LanguageSwitcher current={locale} />
-            </Suspense>
-            <Link
-              href={`${base}/wishlist`}
-              aria-label={counted(t('nav.wishlist'), wishlistCount)}
-              className={`relative inline-flex min-h-[40px] min-w-[40px] items-center justify-center rounded-control p-1.5 hover:bg-card md:min-h-[44px] md:min-w-[44px] md:p-2 ${
-                isActive(`${base}/wishlist`) ? 'text-burgundy' : 'text-ink'
-              }`}
-            >
-              <Heart className="h-5 w-5" aria-hidden />
-              {wishlistCount > 0 ? (
-                <span className="absolute right-0.5 top-0.5 flex h-5 min-w-5 items-center justify-center rounded-full bg-burgundy px-1 text-[11px] font-semibold text-cream">
-                  {wishlistCount}
-                </span>
-              ) : null}
-            </Link>
+            {showTamilLanguage ? (
+              <Suspense fallback={null}>
+                <LanguageSwitcher current={effectiveLocale} />
+              </Suspense>
+            ) : null}
+            {showWishlist ? (
+              <Link
+                href={`${base}/wishlist`}
+                aria-label={counted(t('nav.wishlist'), wishlistCount)}
+                className={`relative inline-flex min-h-[40px] min-w-[40px] items-center justify-center rounded-control p-1.5 hover:bg-card md:min-h-[44px] md:min-w-[44px] md:p-2 ${
+                  isActive(`${base}/wishlist`) ? 'text-burgundy' : 'text-ink'
+                }`}
+              >
+                <Heart className="h-5 w-5" aria-hidden />
+                {wishlistCount > 0 ? (
+                  <span className="absolute right-0.5 top-0.5 flex h-5 min-w-5 items-center justify-center rounded-full bg-burgundy px-1 text-[11px] font-semibold text-cream">
+                    {wishlistCount}
+                  </span>
+                ) : null}
+              </Link>
+            ) : null}
             {/* Desktop header Cart only; on mobile, Cart lives in the bottom navigation bar to avoid duplicate Cart icons. */}
-            <Link
-              href={`${base}/cart`}
-              aria-label={counted(t('nav.cart'), cartCount)}
-              className={`relative hidden min-h-[44px] min-w-[44px] items-center justify-center rounded-control p-2 hover:bg-card md:inline-flex ${
-                isActive(`${base}/cart`) ? 'text-burgundy' : 'text-ink'
-              }`}
-            >
-              <ShoppingBag className="h-5 w-5" aria-hidden />
-              {cartCount > 0 ? (
-                <span className="absolute right-0.5 top-0.5 flex h-5 min-w-5 items-center justify-center rounded-full bg-burgundy px-1 text-[11px] font-semibold text-cream">
-                  {cartCount}
-                </span>
-              ) : null}
-            </Link>
+            {showOrders ? (
+              <Link
+                href={`${base}/cart`}
+                aria-label={counted(t('nav.cart'), cartCount)}
+                className={`relative hidden min-h-[44px] min-w-[44px] items-center justify-center rounded-control p-2 hover:bg-card md:inline-flex ${
+                  isActive(`${base}/cart`) ? 'text-burgundy' : 'text-ink'
+                }`}
+              >
+                <ShoppingBag className="h-5 w-5" aria-hidden />
+                {cartCount > 0 ? (
+                  <span className="absolute right-0.5 top-0.5 flex h-5 min-w-5 items-center justify-center rounded-full bg-burgundy px-1 text-[11px] font-semibold text-cream">
+                    {cartCount}
+                  </span>
+                ) : null}
+              </Link>
+            ) : null}
           </div>
         </div>
       </header>

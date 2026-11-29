@@ -35,9 +35,14 @@ export default async function StoreLayout({ children, params }: { children: Reac
         cartCount={cart?.itemCount ?? 0}
         wishlistCount={wishlistCount}
         compareCount={compareCount}
-        locale={locale}
+        locale={enabledFeatures.has('tamil_language') ? locale : 'en'}
         showVisualizer={enabledFeatures.has('room_visualiser')}
         showProjects={enabledFeatures.has('house_project_planner')}
+        showTileCalculator={enabledFeatures.has('tile_calculator')}
+        showCompare={enabledFeatures.has('product_compare')}
+        showWishlist={enabledFeatures.has('wishlist')}
+        showTamilLanguage={enabledFeatures.has('tamil_language')}
+        showOrders={enabledFeatures.has('orders')}
       />
       <main className="mx-auto w-full min-w-0 max-w-content px-4 pb-28 pt-6 sm:px-6 md:pb-16">{children}</main>
       <footer className="border-t border-line bg-card">

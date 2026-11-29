@@ -1,4 +1,6 @@
+import Link from 'next/link';
 import { PageHeader } from '@/components/owner/page-header';
+import { AdminAnalyticsCharts } from '@/components/admin/analytics-charts';
 import { createSupabaseServerClient } from '@/lib/supabase/server';
 import { formatINR } from '@/lib/money';
 
@@ -10,56 +12,122 @@ export default async function AnalyticsPage() {
   since.setUTCMonth(since.getUTCMonth() - 5, 1);
   since.setUTCHours(0, 0, 0, 0);
 
-  const [{ data: paid }, { data: stores }] = await Promise.all([
+  const [{ data: paid }, { data: stores }, { data: orders }, { data: activeSubs }] = await Promise.all([
     supabase.from('payments').select('store_id, amount_paise, paid_at').eq('status', 'PAID').gte('paid_at', since.toISOString()).limit(20000),
-    supabase.from('stores').select('id, name'),
+    supabase.from('stores').select('id, name, status'),
+    supabase.from('orders').select('store_id, total_paise, created_at').gte('created_at', since.toISOString()).limit(20000),
+    supabase.from('subscriptions').select('id, store_id, status').eq('status', 'active'),
   ]);
 
   const monthKey = (iso: string) => iso.slice(0, 7);
   const byMonth = new Map<string, number>();
+  const ordersByMonth = new Map<string, number>();
   const byStore = new Map<string, number>();
+  const ordersByStore = new Map<string, number>();
+
+  let totalCapturedPaise = 0;
   for (const p of paid ?? []) {
     const amount = Number(p.amount_paise);
+    totalCapturedPaise += amount;
     const m = monthKey(p.paid_at as string);
     byMonth.set(m, (byMonth.get(m) ?? 0) + amount);
     byStore.set(p.store_id as string, (byStore.get(p.store_id as string) ?? 0) + amount);
   }
+
+  for (const o of orders ?? []) {
+    const m = monthKey(o.created_at as string);
+    ordersByMonth.set(m, (ordersByMonth.get(m) ?? 0) + 1);
+    ordersByStore.set(o.store_id as string, (ordersByStore.get(o.store_id as string) ?? 0) + 1);
+  }
+
   const months: string[] = [];
   const cursor = new Date(since);
   for (let i = 0; i < 6; i++) {
     months.push(cursor.toISOString().slice(0, 7));
     cursor.setUTCMonth(cursor.getUTCMonth() + 1);
   }
+
   const storeName = new Map((stores ?? []).map((s) => [s.id as string, s.name as string]));
-  const topStores = [...byStore.entries()].sort((a, b) => b[1] - a[1]).slice(0, 10);
-  const maxMonth = Math.max(1, ...months.map((m) => byMonth.get(m) ?? 0));
+  const activeStoreCount = (stores ?? []).filter((s) => s.status === 'active').length;
+
+  const monthlySeries = months.map((m) => ({
+    month: m,
+    revenueRupees: Math.round((byMonth.get(m) ?? 0) / 100),
+    orderCount: ordersByMonth.get(m) ?? 0,
+  }));
+
+  const topStores = [...byStore.entries()]
+    .sort((a, b) => b[1] - a[1])
+    .slice(0, 8)
+    .map(([id, totalPaise]) => ({
+      id,
+      name: (storeName.get(id) ?? 'Unknown').slice(0, 18),
+      fullName: storeName.get(id) ?? 'Unknown store',
+      totalPaise,
+      revenueRupees: Math.round(totalPaise / 100),
+      orders: ordersByStore.get(id) ?? 0,
+    }));
 
   return (
-    <div className="grid gap-8">
-      <PageHeader eyebrow="Platform" title="Analytics" description="Captured online payments across all stores for the last six months. Cash sales are recorded per store and are not included here." />
+    <div className="grid min-w-0 gap-8">
+      <PageHeader
+        eyebrow="Platform Intelligence"
+        title="Analytics"
+        description="Captured online payments, order throughput, and store performance across the last six months."
+      />
+
+      <ul className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        <li className="rounded-card border border-line bg-card p-5 shadow-xs">
+          <p className="text-xs font-semibold uppercase tracking-wide text-ink-muted">6M Captured Online</p>
+          <p className="mt-2 font-display text-2xl text-burgundy">{formatINR(totalCapturedPaise)}</p>
+        </li>
+        <li className="rounded-card border border-line bg-card p-5 shadow-xs">
+          <p className="text-xs font-semibold uppercase tracking-wide text-ink-muted">6M Total Orders</p>
+          <p className="mt-2 font-display text-2xl text-ink">{(orders ?? []).length.toLocaleString('en-IN')}</p>
+        </li>
+        <li className="rounded-card border border-line bg-card p-5 shadow-xs">
+          <p className="text-xs font-semibold uppercase tracking-wide text-ink-muted">Active Stores</p>
+          <p className="mt-2 font-display text-2xl text-ink">{activeStoreCount}</p>
+        </li>
+        <li className="rounded-card border border-line bg-card p-5 shadow-xs">
+          <p className="text-xs font-semibold uppercase tracking-wide text-ink-muted">Active Subscriptions</p>
+          <p className="mt-2 font-display text-2xl text-ink">{(activeSubs ?? []).length}</p>
+        </li>
+      </ul>
+
+      <AdminAnalyticsCharts monthly={monthlySeries} topStores={topStores} />
+
       <section className="grid gap-3">
-        <h2 className="font-display text-2xl text-burgundy">Monthly captured payments</h2>
-        <div className="grid gap-2 rounded-card border border-line bg-card p-5">
-          {months.map((m) => {
-            const total = byMonth.get(m) ?? 0;
-            return (
-              <div key={m} className="grid grid-cols-[6rem_1fr_9rem] items-center gap-3 text-sm">
-                <span className="text-ink-muted">{m}</span>
-                <div className="h-3 rounded-full bg-cream"><div className="h-3 rounded-full bg-burgundy" style={{ width: `${(total / maxMonth) * 100}%` }} /></div>
-                <span className="text-right font-medium text-ink">{formatINR(total)}</span>
-              </div>
-            );
-          })}
-        </div>
-      </section>
-      <section className="grid gap-3">
-        <h2 className="font-display text-2xl text-burgundy">Top stores by captured payments</h2>
-        {topStores.length === 0 ? <p className="text-sm text-ink-muted">No captured payments in this period.</p> : (
-          <ol className="divide-y divide-line rounded-card border border-line bg-card">
-            {topStores.map(([id, total]) => (
-              <li key={id} className="flex justify-between px-4 py-3 text-sm"><span className="text-ink">{storeName.get(id) ?? 'Unknown store'}</span><span className="font-medium text-ink">{formatINR(total)}</span></li>
-            ))}
-          </ol>
+        <h2 className="font-display text-2xl text-burgundy">Top stores breakdown</h2>
+        {topStores.length === 0 ? (
+          <p className="text-sm text-ink-muted">No captured payments in this period.</p>
+        ) : (
+          <div className="overflow-x-auto rounded-card border border-line bg-card shadow-xs">
+            <table className="min-w-full text-sm">
+              <thead className="bg-cream text-left text-xs uppercase tracking-wide text-ink-muted">
+                <tr>
+                  <th className="px-4 py-3">Store</th>
+                  <th className="px-4 py-3 text-right">Orders (6M)</th>
+                  <th className="px-4 py-3 text-right">Captured Revenue</th>
+                  <th className="px-4 py-3 text-right"><span className="sr-only">Manage</span></th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-line">
+                {topStores.map((s) => (
+                  <tr key={s.id}>
+                    <td className="px-4 py-3 font-medium text-ink">{s.fullName}</td>
+                    <td className="px-4 py-3 text-right text-ink-muted">{s.orders}</td>
+                    <td className="px-4 py-3 text-right font-semibold text-burgundy">{formatINR(s.totalPaise)}</td>
+                    <td className="px-4 py-3 text-right">
+                      <Link href={`/admin/stores/${s.id}`} className="text-xs font-semibold text-burgundy underline">
+                        View store
+                      </Link>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
         )}
       </section>
     </div>

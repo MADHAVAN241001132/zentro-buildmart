@@ -4,6 +4,7 @@ import { ProductImage } from '@/components/guest/product-image';
 import { formatINR } from '@/lib/money';
 import { MAX_COMPARE, type CompareRow } from '@/lib/lists/compare-rules';
 import { readGuestSession } from '@/lib/services/guest';
+import { isFeatureEnabled } from '@/lib/services/entitlements';
 import { getComparisonTable } from '@/lib/services/guest-lists';
 import { getStoreBySlug, type ProductDetail } from '@/lib/services/storefront';
 import { listPageAction } from '../lists/actions';
@@ -28,6 +29,7 @@ export default async function ComparePage({
   const { notice, error } = await searchParams;
   const store = await getStoreBySlug(storeSlug);
   if (!store) notFound();
+  if (!(await isFeatureEnabled(store.id, 'product_compare'))) notFound();
   const returnTo = `/store/${storeSlug}/compare`;
   const bulkId = 'compare-bulk';
 

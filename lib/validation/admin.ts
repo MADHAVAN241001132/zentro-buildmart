@@ -17,11 +17,20 @@ export const FEATURE_KEYS = [
   'coupons',
   'tile_batches',
   'purchase_orders',
+  'suppliers',
+  'inventory_management',
+  'orders',
+  'refund_requests',
   'room_visualiser',
   'qr_scan_analytics',
   'house_project_planner',
+  'tile_calculator',
+  'product_compare',
+  'tamil_language',
+  'wishlist',
   'bulk_imports',
   'reports',
+  'pdf_exports',
 ] as const;
 
 const dateString = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'Use the date format YYYY-MM-DD');

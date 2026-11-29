@@ -1,6 +1,8 @@
 import { PageHeader } from '@/components/owner/page-header';
 import { EmptyState } from '@/components/ui/empty-state';
 import { TicketUpdateForm } from '@/components/admin/ticket-update-form';
+import { CapacityRequestsPanel } from '@/components/admin/capacity-requests-panel';
+import { listCapacityRequests } from '@/lib/services/addons-and-limits';
 import { createSupabaseServerClient } from '@/lib/supabase/server';
 import { formatIST } from '@/lib/format-ist';
 import { Mail, Phone } from 'lucide-react';
@@ -15,19 +17,23 @@ function extractField(body: string, label: string): string | null {
 
 export default async function SupportPage() {
   const supabase = await createSupabaseServerClient();
-  const { data: tickets } = await supabase
-    .from('support_tickets')
-    .select('id, subject, category, priority, status, created_at, stores(name), support_messages(id, body, created_at)')
-    .order('created_at', { ascending: false })
-    .limit(200);
+  const [{ data: tickets }, capacityRequests] = await Promise.all([
+    supabase
+      .from('support_tickets')
+      .select('id, subject, category, priority, status, created_at, stores(name), support_messages(id, body, created_at)')
+      .order('created_at', { ascending: false })
+      .limit(200),
+    listCapacityRequests(),
+  ]);
 
   return (
     <div className="grid min-w-0 gap-6">
       <PageHeader
         eyebrow="Support & Demo Enquiries"
-        title="Support tickets"
-        description="Demo requests from the public website and support tickets raised by store owners. Click any entry to view full submitted details."
+        title="Support tickets & capacity requests"
+        description="Demo requests, store owner capacity requests, and support tickets. Click any entry to view full submitted details."
       />
+      <CapacityRequestsPanel requests={capacityRequests} />
       {!tickets || tickets.length === 0 ? (
         <EmptyState title="No tickets" body="Demo requests and owner support tickets will appear here." />
       ) : (

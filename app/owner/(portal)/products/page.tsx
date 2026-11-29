@@ -7,6 +7,8 @@ import { createSupabaseServerClient } from '@/lib/supabase/server';
 import { parseProductFilters } from './product-filters';
 import { ProductViewContainer, type ProductItem } from '@/components/owner/product-view-container';
 import { ScrollableSelect } from '@/components/ui/scrollable-select';
+import { getStoreEntitlementSnapshot } from '@/lib/services/addons-and-limits';
+import { PdfExportTrigger } from '@/components/owner/pdf-export-trigger';
 
 export const dynamic = 'force-dynamic';
 
@@ -19,10 +21,17 @@ export default async function ProductsPage({ searchParams }: { searchParams: Pro
   const page = Math.max(1, Number(Array.isArray(sp.page) ? sp.page[0] : sp.page) || 1);
   const supabase = await createSupabaseServerClient();
 
-  const [{ data: categories }, { data: brands }] = await Promise.all([
+  const [{ data: categories }, { data: brands }, snapshot] = await Promise.all([
     supabase.from('categories').select('id, name').eq('store_id', owner.storeId).order('sort_order'),
     supabase.from('brands').select('id, name').eq('store_id', owner.storeId).order('name'),
+    getStoreEntitlementSnapshot(owner.storeId),
   ]);
+
+  const productMetric = snapshot?.resources.find((r) => r.definition.key === 'products');
+  const limitReached = Boolean(
+    productMetric && !productMetric.unlimited && productMetric.effectiveLimit !== null && productMetric.used >= productMetric.effectiveLimit,
+  );
+  const canPdfExport = Boolean(snapshot?.enabledFeatures.has('pdf_exports') || snapshot?.enabledFeatures.has('reports'));
 
   let query = supabase
     .from('products')
@@ -57,10 +66,46 @@ export default async function ProductsPage({ searchParams }: { searchParams: Pro
         actions={
           <>
             <a href={`/owner/products/export${exportQs ? `?${exportQs}` : ''}`} className="rounded-control border border-line px-4 py-2 text-sm font-semibold text-ink hover:bg-cream transition-colors">Export CSV</a>
-            <Link href="/owner/products/new" className="rounded-control bg-burgundy px-4 py-2 text-sm font-semibold text-cream hover:bg-burgundy-deep transition-colors">Add product</Link>
+            {canPdfExport ? (
+              <PdfExportTrigger module="products" label="Export PDF" filterQs={exportQs} />
+            ) : null}
+            {limitReached ? (
+              <Link href="/owner/usage#request-capacity" className="rounded-control border border-danger/40 bg-danger/10 px-4 py-2 text-sm font-semibold text-danger hover:bg-danger/20 transition-colors">
+                Limit reached · Request capacity
+              </Link>
+            ) : (
+              <Link href="/owner/products/new" className="rounded-control bg-burgundy px-4 py-2 text-sm font-semibold text-cream hover:bg-burgundy-deep transition-colors">Add product</Link>
+            )}
           </>
         }
       />
+
+      {productMetric ? (
+        <div className={`grid gap-2 rounded-card border p-4 text-xs ${limitReached ? 'border-danger/40 bg-danger/5' : 'border-line bg-card'}`}>
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <span className="font-semibold text-ink">
+              {snapshot?.currentPlan?.name ?? 'Current'} Plan —{' '}
+              {productMetric.unlimited
+                ? `${productMetric.used} products used (Unlimited)`
+                : `${productMetric.used} / ${productMetric.effectiveLimit ?? '—'} products used`}
+              {productMetric.additionalCapacity > 0 ? ` (includes +${productMetric.additionalCapacity} add-on)` : ''}
+            </span>
+            {!productMetric.unlimited && productMetric.remaining !== null ? (
+              <span className={limitReached ? 'font-semibold text-danger' : 'text-ink-muted'}>
+                {limitReached ? 'Capacity reached — new product creation disabled' : `${productMetric.remaining} products remaining`}
+              </span>
+            ) : null}
+          </div>
+          {!productMetric.unlimited && productMetric.effectiveLimit ? (
+            <div className="h-2 w-full overflow-hidden rounded-full bg-cream">
+              <div
+                className={`h-full rounded-full ${limitReached ? 'bg-danger' : productMetric.percent >= 80 ? 'bg-gold' : 'bg-burgundy'}`}
+                style={{ width: `${Math.min(100, productMetric.percent)}%` }}
+              />
+            </div>
+          ) : null}
+        </div>
+      ) : null}
 
       {/* Filter Form */}
       <form method="get" className="grid min-w-0 gap-3 rounded-card border border-line bg-card p-4 md:grid-cols-[1fr_180px_180px_150px_auto]">

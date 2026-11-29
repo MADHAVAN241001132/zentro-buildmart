@@ -3,6 +3,8 @@ import { EmptyState } from '@/components/ui/empty-state';
 import { StatusBadge } from '@/components/ui/status-badge';
 import { formatINR } from '@/lib/money';
 import { requireOwnerPermission } from '@/lib/services/owner';
+import { isFeatureEnabled } from '@/lib/services/entitlements';
+import { PdfExportTrigger } from '@/components/owner/pdf-export-trigger';
 import { createSupabaseServerClient } from '@/lib/supabase/server';
 import { AdvanceOrderForm } from './advance-form';
 
@@ -29,7 +31,13 @@ export default async function OwnerOrdersPage({ searchParams }: { searchParams: 
     .order('created_at', { ascending: false })
     .limit(100);
   if (filter !== 'ALL') query = query.eq('payment_status', filter);
-  const { data, error } = await query;
+  const [queryRes, hasPdf, hasReports] = await Promise.all([
+    query,
+    isFeatureEnabled(owner.storeId, 'pdf_exports'),
+    isFeatureEnabled(owner.storeId, 'reports'),
+  ]);
+  const { data, error } = queryRes;
+  const canPdfExport = hasPdf || hasReports;
   const rows = (data ?? []) as {
     id: string;
     order_number: string;
@@ -49,7 +57,9 @@ export default async function OwnerOrdersPage({ searchParams }: { searchParams: 
           <p className="text-xs font-semibold uppercase tracking-[0.2em] text-gold">Latest 100</p>
           <h1 className="font-display text-3xl text-burgundy">Orders</h1>
         </div>
-        <nav aria-label="Filter orders" className="flex flex-wrap gap-2 text-sm">
+        <div className="flex flex-wrap items-center gap-2">
+          {canPdfExport ? <PdfExportTrigger module="orders" label="Export PDF" /> : null}
+          <nav aria-label="Filter orders" className="flex flex-wrap gap-2 text-sm">
           {FILTERS.map((f) => (
             <Link
               key={f}
@@ -60,7 +70,8 @@ export default async function OwnerOrdersPage({ searchParams }: { searchParams: 
               {f.replace(/_/g, ' ').toLowerCase()}
             </Link>
           ))}
-        </nav>
+          </nav>
+        </div>
       </header>
 
       {error ? (

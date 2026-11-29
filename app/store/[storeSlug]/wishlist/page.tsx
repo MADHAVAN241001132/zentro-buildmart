@@ -3,6 +3,7 @@ import { notFound } from 'next/navigation';
 import { ProductImage } from '@/components/guest/product-image';
 import { formatINR } from '@/lib/money';
 import { readGuestSession } from '@/lib/services/guest';
+import { isFeatureEnabled } from '@/lib/services/entitlements';
 import { getWishlist } from '@/lib/services/guest-lists';
 import { getStoreBySlug, type ProductDetail } from '@/lib/services/storefront';
 import { listPageAction } from '../lists/actions';
@@ -20,6 +21,7 @@ export default async function WishlistPage({
   const { notice, error } = await searchParams;
   const store = await getStoreBySlug(storeSlug);
   if (!store) notFound();
+  if (!(await isFeatureEnabled(store.id, 'wishlist'))) notFound();
   const returnTo = `/store/${storeSlug}/wishlist`;
 
   let items: ProductDetail[] = [];
