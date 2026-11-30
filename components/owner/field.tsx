@@ -1,5 +1,6 @@
 import type { ChangeEvent, InputHTMLAttributes, ReactNode, SelectHTMLAttributes, TextareaHTMLAttributes } from 'react';
 import { ScrollableSelect } from '@/components/ui/scrollable-select';
+import { PasswordInput } from '@/components/ui/password-input';
 
 const CONTROL = 'rounded-control border border-line bg-white px-3 py-2.5 text-base text-ink focus:border-burgundy focus:outline-none focus:ring-2 focus:ring-gold/40 md:text-sm';
 
@@ -16,11 +17,15 @@ function Wrap({ id, label, error, hint, className, children }: Common & { id: st
   );
 }
 
-export function TextField({ name, label, error, hint, className, ...props }: Common & InputHTMLAttributes<HTMLInputElement>) {
+export function TextField({ name, label, error, hint, className, type, ...props }: Common & InputHTMLAttributes<HTMLInputElement>) {
   const id = `f-${name}`;
   return (
     <Wrap id={id} name={name} label={label} error={error} hint={hint} className={className}>
-      <input id={id} name={name} aria-invalid={Boolean(error)} className={CONTROL} suppressHydrationWarning {...props} />
+      {type === 'password' ? (
+        <PasswordInput id={id} name={name} aria-invalid={Boolean(error)} className={CONTROL} {...props} />
+      ) : (
+        <input id={id} name={name} type={type} aria-invalid={Boolean(error)} className={CONTROL} suppressHydrationWarning {...props} />
+      )}
     </Wrap>
   );
 }

@@ -3,6 +3,7 @@
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { AlertTriangle, CheckCircle2, Loader2, ShieldAlert, Trash2, X } from 'lucide-react';
+import { PasswordInput } from '@/components/ui/password-input';
 import type {
   StoreDeletionImpact,
   StoreDeletionResult,
@@ -257,8 +258,9 @@ export function PermanentStoreDeletePanel({
                   </label>
                   <label className="grid gap-1 text-xs font-semibold text-ink">
                     <span>Super Admin Password (Reauthentication)</span>
-                    <input
-                      type="password"
+                    <PasswordInput
+                      preventAutofill
+                      name={`sa-confirm-${storeId}`}
                       value={adminPassword}
                       onChange={(e) => setAdminPassword(e.target.value)}
                       placeholder="Enter your Super Admin password"

@@ -72,7 +72,6 @@ export default async function OwnerQrAnalyticsPage({ searchParams }: { searchPar
         <div className="flex flex-wrap items-center justify-between gap-3">
           <h2 className="font-display text-xl text-burgundy">Daily figures</h2>
           <div className="flex gap-3 text-sm">
-            <a className="underline" href={`/owner/qr/analytics/export?format=csv&${exportQuery}`}>Download CSV</a>
             <a className="underline" href={`/owner/qr/analytics/export?format=xlsx&${exportQuery}`}>Download Excel</a>
           </div>
         </div>

@@ -65,7 +65,7 @@ export default async function ProductsPage({ searchParams }: { searchParams: Pro
         description={`${count ?? 0} product${count === 1 ? '' : 's'} match the current filters.`}
         actions={
           <>
-            <a href={`/owner/products/export${exportQs ? `?${exportQs}` : ''}`} className="rounded-control border border-line px-4 py-2 text-sm font-semibold text-ink hover:bg-cream transition-colors">Export CSV</a>
+            <a href={`/owner/products/export${exportQs ? `?${exportQs}` : ''}`} className="rounded-control border border-line px-4 py-2 text-sm font-semibold text-ink hover:bg-cream transition-colors">Export Excel</a>
             {canPdfExport ? (
               <PdfExportTrigger module="products" label="Export PDF" filterQs={exportQs} />
             ) : null}

@@ -156,7 +156,6 @@ export function ExportBar({ items, query }: { items: { type: string; label: stri
       {items.map((item) => (
         <span key={item.type} className="flex items-center gap-1 rounded-control border border-line bg-white px-2 py-1">
           <span className="mr-1 font-semibold text-burgundy">{item.label}</span>
-          <a className="underline" href={`/owner/reports/export?type=${item.type}&format=csv&${query}`}>CSV</a>
           <a className="underline" href={`/owner/reports/export?type=${item.type}&format=xlsx&${query}`}>Excel</a>
           <a className="underline" href={`/owner/reports/export?type=${item.type}&format=pdf&${query}`}>PDF</a>
         </span>

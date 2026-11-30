@@ -82,9 +82,9 @@ export default async function OwnerReportsPage({ searchParams }: { searchParams:
   const exportLinks = (
     <>
       <PdfExportTrigger module="reports" label="Sales PDF" />
-      <Link className={buttonClass('secondary')} href={`/owner/reports/export?type=orders&${exportQuery}`}>Orders CSV</Link>
-      <Link className={buttonClass('secondary')} href={`/owner/reports/export?type=products&${exportQuery}`}>Products CSV</Link>
-      <Link className={buttonClass('secondary')} href={`/owner/reports/export?type=trend&${exportQuery}`}>Trend CSV</Link>
+      <Link className={buttonClass('secondary')} href={`/owner/reports/export?type=orders&format=xlsx&${exportQuery}`}>Orders Excel</Link>
+      <Link className={buttonClass('secondary')} href={`/owner/reports/export?type=products&format=xlsx&${exportQuery}`}>Products Excel</Link>
+      <Link className={buttonClass('secondary')} href={`/owner/reports/export?type=trend&format=xlsx&${exportQuery}`}>Trend Excel</Link>
     </>
   );
 

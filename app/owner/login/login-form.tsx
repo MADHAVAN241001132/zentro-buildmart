@@ -4,6 +4,7 @@ import { useActionState } from 'react';
 import { signInAction, type LoginState } from './actions';
 import { Button } from '@/components/ui/button';
 import { FormMessage } from '@/components/ui/form-message';
+import { PasswordInput } from '@/components/ui/password-input';
 
 const INITIAL: LoginState = { ok: false };
 
@@ -19,7 +20,12 @@ export function LoginForm() {
       </label>
       <label className="grid min-w-0 gap-1.5 text-sm font-medium">
         Password
-        <input name="password" type="password" autoComplete="current-password" required className="w-full min-w-0 rounded-control border border-line bg-white px-3 py-2.5 font-normal" suppressHydrationWarning />
+        <PasswordInput
+          name="password"
+          autoComplete="current-password"
+          required
+          className="rounded-control border border-line bg-white px-3 py-2.5 font-normal"
+        />
         {errors.password ? <span className="text-sm text-danger">{errors.password}</span> : null}
       </label>
       <FormMessage ok={state.ok} message={state.message} />

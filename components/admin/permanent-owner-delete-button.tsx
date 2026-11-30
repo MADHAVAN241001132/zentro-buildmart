@@ -3,6 +3,7 @@
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { AlertTriangle, CheckCircle2, Loader2, Trash2, X } from 'lucide-react';
+import { PasswordInput } from '@/components/ui/password-input';
 import type {
   OwnerDeletionImpact,
   OwnerDeletionResult,
@@ -255,8 +256,9 @@ export function PermanentOwnerDeleteButton({
                   </label>
                   <label className="grid gap-1 font-semibold text-ink">
                     <span>Super Admin Password</span>
-                    <input
-                      type="password"
+                    <PasswordInput
+                      preventAutofill
+                      name={`sa-owner-confirm-${profileId}`}
                       value={adminPassword}
                       onChange={(e) => setAdminPassword(e.target.value)}
                       className="rounded-control border border-line bg-white px-3 py-2 text-xs"

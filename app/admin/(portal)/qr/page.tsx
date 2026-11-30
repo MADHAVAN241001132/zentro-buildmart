@@ -69,7 +69,6 @@ export default async function PlatformQrPage({ searchParams }: { searchParams: P
         </label>
         <button type="submit" className={buttonClass('secondary')}>Apply</button>
         <div className="flex gap-3">
-          <a className="underline" href={`/admin/qr/export?format=csv&${exportQuery}`}>Download CSV</a>
           <a className="underline" href={`/admin/qr/export?format=xlsx&${exportQuery}`}>Download Excel</a>
         </div>
       </form>

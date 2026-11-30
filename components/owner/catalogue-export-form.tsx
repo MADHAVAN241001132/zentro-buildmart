@@ -14,7 +14,7 @@ export function CatalogueExportForm({
   const [kind, setKind] = useState<'catalogue' | 'variants' | 'inventory' | 'prices' | 'low-stock'>('catalogue');
   const [category, setCategory] = useState('');
   const [brand, setBrand] = useState('');
-  const [format, setFormat] = useState<'xlsx' | 'csv' | 'pdf'>('xlsx');
+  const [format, setFormat] = useState<'xlsx' | 'pdf'>('xlsx');
   const [scope, setScope] = useState<'filtered' | 'all'>('filtered');
   const [includeImages, setIncludeImages] = useState(true);
   const [orientation, setOrientation] = useState<'landscape' | 'portrait'>('landscape');
@@ -146,7 +146,6 @@ export function CatalogueExportForm({
             className="block w-full rounded-md border border-line bg-card px-3 py-2 text-sm"
           >
             <option value="xlsx">Excel (.xlsx)</option>
-            <option value="csv">CSV (.csv)</option>
             <option value="pdf">PDF Document (.pdf)</option>
           </select>
         </label>
@@ -188,7 +187,7 @@ export function CatalogueExportForm({
                 <span>Include Product Images</span>
               </label>
               <p className="text-[11px] text-ink-muted">
-                PDF documents are formatted for viewing, printing, and sharing (use Excel/CSV for re-import).
+                PDF documents are formatted for viewing, printing, and sharing (use Excel for re-import).
               </p>
             </div>
 

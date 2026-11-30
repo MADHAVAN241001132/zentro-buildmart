@@ -3,6 +3,7 @@
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useActionState, useEffect, useState, type ReactNode } from 'react';
+import { PasswordInput } from '@/components/ui/password-input';
 import {
   CheckCircle2,
   ExternalLink,
@@ -629,7 +630,7 @@ export function OnboardingStepForm({ onboardingId, step, draft, plans, storeSlug
           {!ownerLinked ? (
             <div className="sm:col-span-2">
               <Field label="Temporary Password" error={errors.password} hint="At least 10 characters. Plaintext is never stored in the database.">
-                <input name="password" type="password" autoComplete="new-password" className={input} placeholder="Enter a secure temporary password" required />
+                <PasswordInput name="password" autoComplete="new-password" className={input} placeholder="Enter a secure temporary password" required />
               </Field>
             </div>
           ) : null}

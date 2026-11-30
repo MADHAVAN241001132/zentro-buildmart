@@ -1,5 +1,6 @@
 import { PageHeader } from '@/components/owner/page-header';
 import { ConfirmSubmit } from '@/components/owner/confirm-submit';
+import { PasswordInput } from '@/components/ui/password-input';
 import { EmptyState } from '@/components/ui/empty-state';
 import { buttonClass } from '@/components/ui/button';
 import { PERMISSIONS, STORE_ROLES, canManageStaff, defaultPermissions, permissionLabel, type StoreRole } from '@/lib/authz/permissions';
@@ -115,7 +116,7 @@ export default async function StaffPage({ searchParams }: { searchParams: Promis
           <input name="fullName" required maxLength={120} placeholder="Full name" className="rounded-control border border-line bg-cream px-3 py-2 text-sm" />
           <input name="email" type="email" required placeholder="Email" className="rounded-control border border-line bg-cream px-3 py-2 text-sm" />
           <input name="phone" placeholder="Phone (optional)" className="rounded-control border border-line bg-cream px-3 py-2 text-sm" />
-          <input name="password" type="password" required minLength={10} maxLength={72} autoComplete="new-password" placeholder="Temporary password (10+ characters)" className="rounded-control border border-line bg-cream px-3 py-2 text-sm" />
+          <PasswordInput name="password" required minLength={10} maxLength={72} autoComplete="new-password" placeholder="Temporary password (10+ characters)" className="rounded-control border border-line bg-cream px-3 py-2 text-sm" />
           <label className="grid gap-1 text-sm">
             Role
             <select name="role" defaultValue="staff" className="rounded-control border border-line bg-cream px-3 py-2">

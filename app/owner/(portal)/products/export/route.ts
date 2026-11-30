@@ -1,7 +1,7 @@
 import { NextResponse } from 'next/server';
 import { ownerPermissionForRoute, routeDeniedResponse } from '@/lib/services/owner';
 import { createSupabaseServerClient } from '@/lib/supabase/server';
-import { csvResponse, toCsv } from '@/lib/export/csv';
+import { buildWorkbook } from '@/lib/exports/xlsx';
 import { parseProductFilters } from '../product-filters';
 
 export const dynamic = 'force-dynamic';
@@ -47,9 +47,17 @@ export async function GET(request: Request) {
       ]);
     }
   }
-  const body = toCsv(
-    ['product_sku', 'product_name', 'slug', 'status', 'visibility', 'category', 'brand', 'hsn_code', 'gst_percent', 'variant_sku', 'variant_label', 'sale_price_inr', 'cost_price_inr', 'mrp_inr', 'price_unit', 'is_default', 'is_active'],
-    lines,
-  );
-  return csvResponse(`products-${new Date().toISOString().slice(0, 10)}.csv`, body);
+  const headers = ['product_sku', 'product_name', 'slug', 'status', 'visibility', 'category', 'brand', 'hsn_code', 'gst_percent', 'variant_sku', 'variant_label', 'sale_price_inr', 'cost_price_inr', 'mrp_inr', 'price_unit', 'is_default', 'is_active'];
+  const sheetRows = lines.map((r) => r.map((v) => (v === null || v === undefined ? '' : String(v))));
+  const workbook = buildWorkbook('Products', [headers, ...sheetRows]);
+  const filename = `products-${new Date().toISOString().slice(0, 10)}.xlsx`;
+  return new Response(new Blob([new Uint8Array(workbook)], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' }), {
+    status: 200,
+    headers: {
+      'Content-Type': 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+      'Content-Disposition': `attachment; filename="${filename}"`,
+      'Cache-Control': 'private, no-store',
+      'X-Content-Type-Options': 'nosniff',
+    },
+  });
 }
