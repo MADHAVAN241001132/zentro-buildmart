@@ -24,6 +24,8 @@ ComfyUI/
 .venv/
 __pycache__/
 .env.local
+.demo-stores-handover.local.json
+verification-evidence/
 # OS and editor
 .DS_Store
 .vscode/*

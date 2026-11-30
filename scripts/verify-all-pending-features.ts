@@ -2,7 +2,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { createClient } from '@supabase/supabase-js';
 import { PDFDocument } from 'pdf-lib';
-import puppeteer from 'puppeteer';
+import puppeteer from 'puppeteer-core';
 import { renderInvoicePdf } from '../lib/invoices/invoice-pdf';
 import type { InvoiceData } from '../lib/invoices/invoice-data';
 
@@ -120,7 +120,11 @@ async function verifyPdfs() {
 }
 
 async function verifyBrowser() {
-  const browser = await puppeteer.launch({ headless: true, args: ['--no-sandbox', '--disable-setuid-sandbox'] });
+  const browser = await puppeteer.launch({
+    executablePath: 'C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe',
+    headless: true,
+    args: ['--no-sandbox', '--disable-setuid-sandbox'],
+  });
   const report: Record<string, unknown> = {};
   try {
     const page = await browser.newPage();
