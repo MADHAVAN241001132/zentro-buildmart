@@ -59,8 +59,8 @@ export function TemplateLibraryManager({
   };
 
   return (
-    <div className="grid gap-6">
-      <div className="rounded-card border border-line bg-card p-5 shadow-xs">
+    <div className="grid min-w-0 gap-6">
+      <div className="min-w-0 rounded-card border border-line bg-card p-4 shadow-xs sm:p-5">
         <h2 className="font-display text-xl text-burgundy">Global Storefront Template Library</h2>
         <p className="mt-1 text-xs text-ink-muted">
           Manage the eight approved storefront templates, display order, preview images, custom color permissions, and availability across all ZENTRO BuildMart stores. Royal Heritage is protected as the platform default.
@@ -83,7 +83,7 @@ export function TemplateLibraryManager({
             <div className="aspect-[16/10] w-full shrink-0 overflow-hidden rounded-control border border-line bg-cream sm:w-44">
               <img src={tpl.previewImage} alt={tpl.name} className="h-full w-full object-cover object-top" />
             </div>
-            <div className="flex flex-1 flex-col gap-1.5 text-xs">
+            <div className="flex min-w-0 flex-1 flex-col gap-1.5 text-xs">
               <div className="flex flex-wrap items-center gap-2">
                 <span className="font-mono text-[11px] text-ink-muted">#{tpl.displayOrder} · {tpl.id}</span>
                 {tpl.isDefault ? (

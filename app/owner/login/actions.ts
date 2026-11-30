@@ -15,20 +15,20 @@ export async function signInAction(_prev: LoginState, formData: FormData): Promi
   const parsed = ownerLoginSchema.safeParse({ email: formData.get('email'), password: formData.get('password') });
   if (!parsed.success) return { ok: false, message: 'Check the highlighted fields', fieldErrors: firstIssue(parsed.error) };
 
-  const supabase = await createSupabaseServerClient();
+  const supabase = await createSupabaseServerClient('owner');
   const { error } = await supabase.auth.signInWithPassword(parsed.data);
   if (error) return { ok: false, message: 'Email or password is incorrect' };
 
   const context = await getOwnerContext();
   if (!context) {
-    await supabase.auth.signOut();
+    await supabase.auth.signOut({ scope: 'local' });
     return { ok: false, message: 'This account is not linked to an active store' };
   }
   redirect('/owner');
 }
 
 export async function signOutAction(): Promise<void> {
-  const supabase = await createSupabaseServerClient();
-  await supabase.auth.signOut();
+  const supabase = await createSupabaseServerClient('owner');
+  await supabase.auth.signOut({ scope: 'local' });
   redirect('/owner/login');
 }

@@ -42,7 +42,7 @@ function JsonSectionForm({
 }) {
   const [state, action, pending] = useActionState(savePlatformSettingAction, INIT);
   return (
-    <form action={action} className="grid gap-4 rounded-card border border-line bg-card p-5 shadow-rest">
+    <form action={action} className="grid min-w-0 gap-4 rounded-card border border-line bg-card p-4 shadow-rest sm:p-5">
       <div>
         <h2 className="font-display text-xl text-burgundy">{title}</h2>
         <p className="mt-0.5 text-xs text-ink-muted">{description}</p>
@@ -157,7 +157,7 @@ export function PlatformSettingsDashboard({
       </JsonSectionForm>
 
       {/* 2. Branding */}
-      <section className="grid gap-4 rounded-card border border-line bg-card p-5 shadow-rest">
+      <section className="grid min-w-0 gap-4 rounded-card border border-line bg-card p-4 shadow-rest sm:p-5">
         <div>
           <h2 className="font-display text-xl text-burgundy">2. Platform Branding</h2>
           <p className="mt-0.5 text-xs text-ink-muted">

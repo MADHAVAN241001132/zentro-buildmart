@@ -8,12 +8,21 @@ import { NextResponse, type NextRequest } from 'next/server';
  */
 export async function middleware(request: NextRequest) {
   try {
-    let response = NextResponse.next({ request });
+    const path = request.nextUrl.pathname;
+    const isAdminScope = path === '/admin' || path.startsWith('/admin/') || path.startsWith('/api/admin/');
+    const portal = isAdminScope ? 'admin' : 'owner';
+    const cookieName = portal === 'admin' ? 'zb-admin-auth' : 'zb-owner-auth';
+
+    const requestHeaders = new Headers(request.headers);
+    requestHeaders.set('x-zentro-portal', portal);
+
+    let response = NextResponse.next({ request: { headers: requestHeaders } });
     const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
     const anon = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
     if (!url || !anon) return response;
 
     const supabase = createServerClient(url, anon, {
+      cookieOptions: { name: cookieName },
       cookies: {
         getAll() {
           return request.cookies.getAll();
@@ -22,7 +31,7 @@ export async function middleware(request: NextRequest) {
           cookiesToSet.forEach(({ name, value }) => {
             request.cookies.set(name, value);
           });
-          response = NextResponse.next({ request });
+          response = NextResponse.next({ request: { headers: requestHeaders } });
           cookiesToSet.forEach(({ name, value, options }) => {
             response.cookies.set(name, value, options);
           });
@@ -31,7 +40,6 @@ export async function middleware(request: NextRequest) {
     });
 
     const { data } = await supabase.auth.getUser();
-    const path = request.nextUrl.pathname;
     const isOwner = (path === '/owner' || path.startsWith('/owner/')) && !path.startsWith('/owner/login');
     const isAdmin = (path === '/admin' || path.startsWith('/admin/')) && !path.startsWith('/admin/login');
 
@@ -42,7 +50,7 @@ export async function middleware(request: NextRequest) {
       redirectUrl.search = '';
       const redirect = NextResponse.redirect(redirectUrl);
       response.cookies.getAll().forEach((c) => {
-        redirect.cookies.set(c.name, c.value);
+        redirect.cookies.set(c.name, c.value, c);
       });
       return redirect;
     }
@@ -55,5 +63,5 @@ export async function middleware(request: NextRequest) {
 }
 
 export const config = {
-  matcher: ['/owner/:path*', '/admin/:path*'],
+  matcher: ['/owner/:path*', '/admin/:path*', '/api/owner/:path*', '/api/admin/:path*'],
 };

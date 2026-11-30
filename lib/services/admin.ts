@@ -13,7 +13,7 @@ export interface AdminContext {
  * to anyone who is not an administrator, so the check fails closed.
  */
 export async function getAdminContext(): Promise<AdminContext | null> {
-  const supabase = await createSupabaseServerClient();
+  const supabase = await createSupabaseServerClient('admin');
   const { data: auth } = await supabase.auth.getUser();
   const user = auth.user;
   if (!user) return null;

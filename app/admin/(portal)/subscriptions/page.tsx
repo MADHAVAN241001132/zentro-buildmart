@@ -48,10 +48,10 @@ export default async function SubscriptionsPage() {
   }
 
   return (
-    <div className="grid gap-8">
+    <div className="grid min-w-0 gap-8">
       <PageHeader eyebrow="Billing" title="Subscriptions" description="Plans, store assignments, renewals and limits. Product and user limits and premium features are enforced by the database and by the owner actions." />
 
-      <section className="grid gap-3">
+      <section className="grid min-w-0 gap-3">
         <h2 className="font-display text-2xl text-burgundy">Plans</h2>
         <PlanForm />
         <ul className="divide-y divide-line rounded-card border border-line bg-card">
@@ -112,11 +112,60 @@ export default async function SubscriptionsPage() {
         )}
       </section>
 
-      <section className="grid gap-3">
+      <section className="grid min-w-0 gap-3">
         <h2 className="font-display text-2xl text-burgundy">Assignments</h2>
         {!subs || subs.length === 0 ? <p className="text-sm text-ink-muted">No subscriptions assigned yet.</p> : (
-          <div className="overflow-x-auto rounded-card border border-line bg-card">
-            <table className="min-w-full text-sm">
+          <>
+            <ul className="grid min-w-0 gap-3 md:hidden">
+              {subs.map((s) => {
+                const store = Array.isArray(s.stores) ? s.stores[0] : s.stores;
+                const plan = Array.isArray(s.subscription_plans) ? s.subscription_plans[0] : s.subscription_plans;
+                const pl = plan as { name?: string; max_products: number | null; products_unlimited: boolean; max_users: number | null; users_unlimited: boolean } | null;
+                const use = usageByStore.get(s.store_id as string);
+                const products = usageSummary(use?.products_count ?? 0, pl?.max_products ?? null, Boolean(pl?.products_unlimited));
+                const users = usageSummary(use?.users_count ?? 0, pl?.max_users ?? null, Boolean(pl?.users_unlimited));
+                const row: SubscriptionRow = { status: s.status as SubscriptionRow['status'], periodStart: s.period_start as string, periodEnd: s.period_end as string, graceEndsOn: null };
+                const state = subscriptionState([row], today, ACTIVE_STORE_CONTEXT);
+                const days = daysUntilExpiry([row], today);
+                const warn = isExpiringSoon([row], today);
+                return (
+                  <li key={s.id as string} className="grid min-w-0 gap-3 rounded-card border border-line bg-card p-4 text-sm shadow-xs">
+                    <div className="flex items-start justify-between gap-2">
+                      <div className="min-w-0">
+                        <p className="break-words font-semibold text-ink">{(store as { name?: string } | null)?.name ?? '—'}</p>
+                        <p className="text-xs text-ink-muted">{pl?.name ?? '—'}</p>
+                      </div>
+                      <span className="shrink-0 rounded-full border border-line bg-cream px-2.5 py-0.5 text-xs font-semibold capitalize text-ink">
+                        {s.status as string}
+                      </span>
+                    </div>
+                    <div className="grid gap-1 border-t border-line pt-2.5 text-xs text-ink-muted">
+                      <p>{describeUsage('Products', products)}</p>
+                      <p>{describeUsage('Users', users)}</p>
+                      <p className="text-ink">
+                        Period: <span className="font-medium">{s.period_start as string} → {s.period_end as string}</span>
+                      </p>
+                      <p>
+                        {state === 'active' ? `Active · ${days ?? 0} days left` : state === 'upcoming' ? 'Upcoming' : 'Expired'}
+                        {warn ? <span className="ml-1 font-medium text-burgundy">· Expires soon</span> : null}
+                      </p>
+                    </div>
+                    <div className="grid gap-2 border-t border-line pt-2.5">
+                      <RenewForm id={s.id as string} />
+                      <form action={setSubscriptionStatusAction} className="flex flex-wrap gap-1.5">
+                        <input type="hidden" name="id" value={s.id as string} />
+                        {['active', 'grace', 'expired', 'cancelled'].filter((x) => x !== s.status).map((x) => (
+                          <button key={x} name="status" value={x} className="rounded-control border border-line px-2.5 py-1 text-xs capitalize hover:bg-cream">{x}</button>
+                        ))}
+                      </form>
+                    </div>
+                  </li>
+                );
+              })}
+            </ul>
+
+            <div className="hidden overflow-x-auto rounded-card border border-line bg-card md:block">
+              <table className="min-w-full text-sm">
               <thead className="bg-cream text-left text-xs uppercase tracking-wide text-ink-muted">
                 <tr><th className="px-4 py-3">Store</th><th className="px-4 py-3">Plan</th><th className="px-4 py-3">Usage</th><th className="px-4 py-3">Period</th><th className="px-4 py-3">Status</th><th className="px-4 py-3">Actions</th></tr>
               </thead>
@@ -174,7 +223,8 @@ export default async function SubscriptionsPage() {
                 })}
               </tbody>
             </table>
-          </div>
+            </div>
+          </>
         )}
       </section>
     </div>

@@ -372,8 +372,8 @@ export async function saveStoreAppearanceDraft(
   options?: { isAdmin?: boolean },
 ): Promise<{ ok: boolean; message: string }> {
   const current = await getStoreAppearance(storeId);
-  if (!options?.isAdmin && !current.ownerCustomizationAllowed) {
-    return { ok: false, message: 'Storefront customization has been locked by ZENTRO administration.' };
+  if (options?.isAdmin !== true) {
+    return { ok: false, message: 'Storefront template and theme modifications are restricted to Super Admin.' };
   }
   if (!isTemplateId(input.templateId)) {
     return { ok: false, message: 'Selected template is not valid.' };
@@ -423,8 +423,8 @@ export async function publishStoreAppearance(
   options?: { isAdmin?: boolean },
 ): Promise<{ ok: boolean; message: string }> {
   const current = await getStoreAppearance(storeId);
-  if (!options?.isAdmin && !current.ownerCustomizationAllowed) {
-    return { ok: false, message: 'Storefront customization has been locked by ZENTRO administration.' };
+  if (options?.isAdmin !== true) {
+    return { ok: false, message: 'Storefront template and theme modifications are restricted to Super Admin.' };
   }
   if (!isTemplateId(input.templateId)) {
     return { ok: false, message: 'Selected template is not valid.' };
@@ -509,7 +509,14 @@ export async function publishStoreAppearance(
   return { ok: true, message: `${tpl.name} published successfully.` };
 }
 
-export async function discardStoreAppearanceDraft(storeId: string, actorId: string): Promise<{ ok: boolean; message: string }> {
+export async function discardStoreAppearanceDraft(
+  storeId: string,
+  actorId: string,
+  options?: { isAdmin?: boolean },
+): Promise<{ ok: boolean; message: string }> {
+  if (options?.isAdmin !== true) {
+    return { ok: false, message: 'Storefront template and theme modifications are restricted to Super Admin.' };
+  }
   const current = await getStoreAppearance(storeId);
   const next: StoreAppearanceConfig = {
     ...current,
@@ -530,6 +537,9 @@ export async function restoreStoreAppearanceVersion(
   actorEmail: string | null,
   options?: { isAdmin?: boolean },
 ): Promise<{ ok: boolean; message: string }> {
+  if (options?.isAdmin !== true) {
+    return { ok: false, message: 'Storefront template and theme modifications are restricted to Super Admin.' };
+  }
   const history = await getStoreAppearanceHistory(storeId);
   const entry = history.find((h) => h.id === historyId);
   if (!entry || !entry.snapshot) {

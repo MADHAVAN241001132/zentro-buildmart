@@ -8,6 +8,7 @@ import { createSupabaseServerClient } from '@/lib/supabase/server';
 import { parseRupeesToPaise } from '@/lib/money';
 import { friendly } from '@/lib/errors';
 import { issuesToFields } from '@/lib/validation/owner';
+import { uploadEntityAvatarBuffer } from '@/lib/services/entity-avatars';
 
 export interface CustomerState {
   ok: boolean;
@@ -35,16 +36,36 @@ export async function createCustomerAction(_prev: CustomerState, fd: FormData): 
   if (limit === null) return { ok: false, message: 'Enter the credit limit in rupees', fieldErrors: { creditLimitRupees: 'Enter a valid amount' } };
 
   const supabase = await createSupabaseServerClient();
-  const { error } = await supabase.from('customers').insert({
-    store_id: owner.storeId,
-    full_name: parsed.data.fullName,
-    mobile: parsed.data.mobile,
-    email: parsed.data.email,
-    gstin: parsed.data.gstin,
-    is_credit_approved: approved,
-    credit_limit_paise: limit,
-  });
-  if (error) return { ok: false, message: error.code === '23514' ? 'Check the mobile number format' : 'Could not create the customer' };
+  const { data: created, error } = await supabase
+    .from('customers')
+    .insert({
+      store_id: owner.storeId,
+      full_name: parsed.data.fullName,
+      mobile: parsed.data.mobile,
+      email: parsed.data.email,
+      gstin: parsed.data.gstin,
+      is_credit_approved: approved,
+      credit_limit_paise: limit,
+    })
+    .select('id')
+    .single();
+  if (error || !created) return { ok: false, message: error?.code === '23514' ? 'Check the mobile number format' : 'Could not create the customer' };
+
+  const avatarFile = fd.get('avatarFile');
+  if (
+    avatarFile instanceof File &&
+    avatarFile.size > 0 &&
+    avatarFile.size <= 3 * 1024 * 1024 &&
+    ['image/jpeg', 'image/png', 'image/webp'].includes(avatarFile.type)
+  ) {
+    try {
+      const buf = Buffer.from(await avatarFile.arrayBuffer());
+      await uploadEntityAvatarBuffer(owner.storeId, 'customer', created.id, buf, avatarFile.type);
+    } catch {
+      // Non-blocking: customer is created; avatar can be retried on detail page
+    }
+  }
+
   revalidatePath('/owner/customers');
   return { ok: true, message: 'Customer created' };
 }

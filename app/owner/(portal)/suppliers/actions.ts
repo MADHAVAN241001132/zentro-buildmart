@@ -8,6 +8,7 @@ import { parseRupeesToPaise } from '@/lib/money';
 import { supplierSchema } from '@/lib/validation/purchasing';
 import { issuesToFields } from '@/lib/validation/owner';
 import { friendly } from '@/lib/errors';
+import { uploadEntityAvatarBuffer } from '@/lib/services/entity-avatars';
 
 export interface SupplierState {
   ok: boolean;
@@ -37,18 +38,38 @@ export async function createSupplierAction(_prev: SupplierState, fd: FormData): 
   const d = parsed.data;
 
   const supabase = await createSupabaseServerClient();
-  const { error } = await supabase.from('suppliers').insert({
-    store_id: owner.storeId,
-    name: d.name,
-    contact_person: d.contactPerson,
-    phone: d.phone,
-    email: d.email,
-    gstin: d.gstin,
-    address: d.address,
-    payment_terms_days: d.paymentTermsDays,
-    is_active: true,
-  });
-  if (error) return { ok: false, message: 'Could not create the supplier' };
+  const { data: created, error } = await supabase
+    .from('suppliers')
+    .insert({
+      store_id: owner.storeId,
+      name: d.name,
+      contact_person: d.contactPerson,
+      phone: d.phone,
+      email: d.email,
+      gstin: d.gstin,
+      address: d.address,
+      payment_terms_days: d.paymentTermsDays,
+      is_active: true,
+    })
+    .select('id')
+    .single();
+  if (error || !created) return { ok: false, message: 'Could not create the supplier' };
+
+  const avatarFile = fd.get('avatarFile');
+  if (
+    avatarFile instanceof File &&
+    avatarFile.size > 0 &&
+    avatarFile.size <= 3 * 1024 * 1024 &&
+    ['image/jpeg', 'image/png', 'image/webp'].includes(avatarFile.type)
+  ) {
+    try {
+      const buf = Buffer.from(await avatarFile.arrayBuffer());
+      await uploadEntityAvatarBuffer(owner.storeId, 'supplier', created.id, buf, avatarFile.type);
+    } catch {
+      // Non-blocking: supplier is created; avatar can be retried on detail page
+    }
+  }
+
   revalidatePath('/owner/suppliers');
   return { ok: true, message: 'Supplier created' };
 }

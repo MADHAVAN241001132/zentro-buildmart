@@ -72,8 +72,8 @@ test('migration 0067 enables RLS and backfills existing stores non-destructively
   assert.match(sql, /insert into public\.store_appearance_configs/i);
 });
 
-test('storefront appearance service protects Royal Heritage and enforces owner customization lock', () => {
+test('storefront appearance service protects Royal Heritage and enforces Super Admin only restriction', () => {
   const svc = readFileSync(join(root, 'lib/services/storefront-appearance.ts'), 'utf8');
   assert.match(svc, /Royal Heritage is the platform default and cannot be disabled/);
-  assert.match(svc, /!options\?\.isAdmin && !current\.ownerCustomizationAllowed/);
+  assert.match(svc, /options\?\.isAdmin !== true/);
 });

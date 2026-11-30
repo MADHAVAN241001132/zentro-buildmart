@@ -12,6 +12,7 @@ import {
   LayoutGrid,
   MapPin,
   MoreHorizontal,
+  PackageCheck,
   Phone,
   Ruler,
   Search,
@@ -40,6 +41,8 @@ export function SiteHeader({
   showWishlist = true,
   showTamilLanguage = true,
   showOrders = true,
+  hasOrders = false,
+  ongoingOrderCount = 0,
   templateId = 'royal_heritage',
   storeCity = null,
   storeState = null,
@@ -59,6 +62,8 @@ export function SiteHeader({
   showWishlist?: boolean;
   showTamilLanguage?: boolean;
   showOrders?: boolean;
+  hasOrders?: boolean;
+  ongoingOrderCount?: number;
   templateId?: TemplateId;
   storeCity?: string | null;
   storeState?: string | null;
@@ -80,6 +85,7 @@ export function SiteHeader({
     { href: `${base}/projects`, label: t('nav.projects'), icon: Ruler, visible: showProjects, count: 0 },
     { href: `${base}/visualizer`, label: t('nav.visualizer'), icon: Camera, visible: showVisualizer, count: 0 },
     { href: `${base}/wishlist`, label: t('nav.wishlist'), icon: Heart, visible: showWishlist, count: wishlistCount },
+    { href: `${base}/orders`, label: ongoingOrderCount > 0 ? 'Track Order' : 'My Orders', icon: PackageCheck, visible: showOrders && hasOrders, count: ongoingOrderCount },
   ].filter((item) => item.visible);
 
   const moreActive = secondaryItems.some((item) => isActive(item.href));
@@ -184,6 +190,11 @@ export function SiteHeader({
             {showProjects ? (
               <Link href={`${base}/projects`} className={navLinkClass(isActive(`${base}/projects`))}>
                 {t('nav.projects')}
+              </Link>
+            ) : null}
+            {showOrders && hasOrders ? (
+              <Link href={`${base}/orders`} className={navLinkClass(isActive(`${base}/orders`))}>
+                {ongoingOrderCount > 0 ? `Track Order (${ongoingOrderCount})` : 'My Orders'}
               </Link>
             ) : null}
           </nav>

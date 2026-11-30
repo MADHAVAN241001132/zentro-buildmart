@@ -80,7 +80,7 @@ export function StorefrontStudioEditor({
   const [feedback, setFeedback] = useState<{ ok: boolean; message: string } | null>(null);
   const [isPending, startTransition] = useTransition();
 
-  const lockedForOwner = mode === 'owner' && !ownerAllowed;
+  const lockedForOwner = mode === 'owner';
   const activeTemplate = templates.find((t) => t.id === templateId) ?? templates[0]!;
   const resolved = resolveThemeTokens({ templateId, paletteId, customColors }, templates);
   const contrastCheck = validateCustomColors(customColors, PALETTE_MAP[paletteId] ?? activeTemplate.defaultPalette);
@@ -119,14 +119,14 @@ export function StorefrontStudioEditor({
   const publishedPalette = PALETTE_MAP[initialAppearance.paletteId] ?? publishedTemplate.defaultPalette;
 
   return (
-    <div className="grid gap-6">
+    <div className="grid min-w-0 gap-6">
       {lockedForOwner ? (
-        <div className="flex items-start gap-3 rounded-card border border-warning/40 bg-warning/10 p-4 text-sm text-ink">
+        <div className="flex min-w-0 items-start gap-3 rounded-card border border-warning/40 bg-warning/10 p-4 text-sm text-ink">
           <Lock className="mt-0.5 h-5 w-5 shrink-0 text-warning" />
-          <div>
-            <p className="font-semibold text-ink">Appearance customization is managed by ZENTRO Administration</p>
+          <div className="min-w-0">
+            <p className="font-semibold text-ink">Storefront template and theme are managed by ZENTRO Administration</p>
             <p className="text-xs text-ink-muted">
-              Your current storefront template and theme are shown below in read-only mode. Contact ZENTRO support to request changes.
+              Only Super Admin can change your assigned template or color theme. You can preview your assigned storefront below.
             </p>
           </div>
         </div>
@@ -349,8 +349,11 @@ export function StorefrontStudioEditor({
         </section>
       )}
 
-      {/* Color Theme & Custom Colors */}
-      <section className="grid gap-4 rounded-card border border-line bg-card p-5 shadow-xs">
+      {/* Color Theme, Scope, Action Bar & History (Admin only) */}
+      {mode === 'admin' ? (
+        <>
+          {/* Color Theme & Custom Colors */}
+          <section className="grid min-w-0 gap-4 rounded-card border border-line bg-card p-4 shadow-xs sm:p-5">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="flex items-center gap-2">
             <Palette className="h-5 w-5 text-burgundy" />
@@ -589,6 +592,8 @@ export function StorefrontStudioEditor({
             ))}
           </ul>
         </section>
+      ) : null}
+        </>
       ) : null}
 
       {/* Centralized Live Preview Modal */}

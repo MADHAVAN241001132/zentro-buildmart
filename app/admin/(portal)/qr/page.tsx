@@ -50,26 +50,26 @@ export default async function PlatformQrPage({ searchParams }: { searchParams: P
   const exportQuery = `preset=${preset}&from=${range.fromDate}&to=${range.toDate}${storeFilter ? `&store=${storeFilter}` : ''}`;
 
   return (
-    <div className="grid gap-6">
+    <div className="grid min-w-0 gap-6">
       <PageHeader eyebrow="Platform" title="Platform QR" description="Tracked QR link openings and attributed orders for every store. These are tracked link openings, not verified physical scans." />
 
-      <form method="get" className="flex flex-wrap items-end gap-3 rounded-card border border-line bg-card p-4 text-sm" aria-label="Period and store">
+      <form method="get" className="grid gap-3 rounded-card border border-line bg-card p-4 text-sm sm:flex sm:flex-wrap sm:items-end" aria-label="Period and store">
         <label className="grid gap-1">Period
-          <select name="preset" defaultValue={preset} className="rounded-control border border-line px-2 py-1.5">
+          <select name="preset" defaultValue={preset} className="w-full rounded-control border border-line bg-white px-2.5 py-1.5 sm:w-auto">
             {DATE_PRESETS.map((p) => <option key={p} value={p}>{PRESET_LABELS[p]}</option>)}
           </select>
         </label>
-        <label className="grid gap-1">From<input type="date" name="from" defaultValue={range.fromDate} className="rounded-control border border-line px-2 py-1.5" /></label>
-        <label className="grid gap-1">To<input type="date" name="to" defaultValue={range.toDate} className="rounded-control border border-line px-2 py-1.5" /></label>
-        <label className="grid gap-1">Store
-          <select name="store" defaultValue={storeFilter} className="rounded-control border border-line px-2 py-1.5">
+        <label className="grid gap-1">From<input type="date" name="from" defaultValue={range.fromDate} className="w-full rounded-control border border-line bg-white px-2.5 py-1.5 sm:w-auto" /></label>
+        <label className="grid gap-1">To<input type="date" name="to" defaultValue={range.toDate} className="w-full rounded-control border border-line bg-white px-2.5 py-1.5 sm:w-auto" /></label>
+        <label className="grid min-w-0 gap-1">Store
+          <select name="store" defaultValue={storeFilter} className="w-full max-w-full rounded-control border border-line bg-white px-2.5 py-1.5 sm:w-auto">
             <option value="">All stores</option>
             {(stores ?? []).map((s) => <option key={s.id as string} value={s.id as string}>{s.name as string}</option>)}
           </select>
         </label>
-        <button type="submit" className={buttonClass('secondary')}>Apply</button>
-        <div className="flex gap-3">
-          <a className="underline" href={`/admin/qr/export?format=xlsx&${exportQuery}`}>Download Excel</a>
+        <div className="flex flex-wrap items-center gap-3 pt-1 sm:pt-0">
+          <button type="submit" className={buttonClass('secondary')}>Apply</button>
+          <a className="text-sm font-medium text-burgundy underline" href={`/admin/qr/export?format=xlsx&${exportQuery}`}>Download Excel</a>
         </div>
       </form>
       <p className="text-sm text-ink-muted">Period: {range.fromDate} to {range.toDate}. {storeFilter ? 'Scope: one store.' : 'Scope: all stores.'}</p>
@@ -87,13 +87,80 @@ export default async function PlatformQrPage({ searchParams }: { searchParams: P
 
       <CountTrendChart label="Recorded entries per day, all stores in scope" points={daily.map((d) => ({ label: d.day, value: d.entries }))} />
 
-      <section className="grid gap-3">
+      <section className="grid min-w-0 gap-3">
         <h2 className="font-display text-xl text-burgundy">Store comparison and QR codes</h2>
         {!stores || stores.length === 0 ? (
           <p className="text-sm text-ink-muted">No stores yet.</p>
         ) : (
-          <div className="overflow-x-auto rounded-card border border-line bg-card">
-            <table className="min-w-full text-sm">
+          <>
+            <ul className="grid min-w-0 gap-3 md:hidden">
+              {stores.map((s) => {
+                const row = byStore.get(s.id as string);
+                const qr = qrByStore.get(s.id as string);
+                return (
+                  <li key={s.id as string} className="grid min-w-0 gap-3 rounded-card border border-line bg-card p-4 text-sm shadow-xs">
+                    <div className="flex items-start justify-between gap-2">
+                      <div className="min-w-0">
+                        <Link href={`/admin/stores/${s.id as string}`} className="break-words font-semibold text-burgundy underline">
+                          {s.name as string}
+                        </Link>
+                        <p className="text-xs capitalize text-ink-muted">{s.status as string}</p>
+                      </div>
+                      {qr ? (
+                        <span className={`shrink-0 rounded-full px-2.5 py-0.5 text-xs font-semibold ${qr.is_active ? 'bg-success/10 text-success' : 'bg-cream text-ink-muted'}`}>
+                          QR {qr.is_active ? 'Active' : 'Inactive'}
+                        </span>
+                      ) : null}
+                    </div>
+                    <dl className="grid grid-cols-2 gap-x-3 gap-y-2 border-t border-line pt-2.5 text-xs">
+                      <div>
+                        <dt className="text-ink-muted">Recorded entries</dt>
+                        <dd className="font-semibold text-ink">{row?.entries ?? 0}</dd>
+                      </div>
+                      <div>
+                        <dt className="text-ink-muted">Sessions (est.)</dt>
+                        <dd className="font-semibold text-ink">{row?.unique_sessions ?? 0}</dd>
+                      </div>
+                      <div>
+                        <dt className="text-ink-muted">Attributed orders</dt>
+                        <dd className="font-semibold text-ink">{row?.attributed_orders ?? 0}</dd>
+                      </div>
+                      <div>
+                        <dt className="text-ink-muted">Paid orders</dt>
+                        <dd className="font-semibold text-ink">{row?.paid_orders ?? 0}</dd>
+                      </div>
+                      <div>
+                        <dt className="text-ink-muted">Paid value</dt>
+                        <dd className="font-semibold text-ink">{rs(row?.paid_value_paise ?? 0)}</dd>
+                      </div>
+                      <div>
+                        <dt className="text-ink-muted">Conversion est.</dt>
+                        <dd className="font-semibold text-ink">{conversionText(row?.conversion_bps ?? null)}</dd>
+                      </div>
+                    </dl>
+                    <div className="flex flex-wrap items-center justify-between gap-2 border-t border-line pt-2.5">
+                      {!qr ? (
+                        <form action={ensureShowroomQrAction}>
+                          <input type="hidden" name="id" value={s.id as string} />
+                          <button type="submit" className={buttonClass('secondary')}>Generate QR</button>
+                        </form>
+                      ) : (
+                        <form action={setShowroomQrActiveAction}>
+                          <input type="hidden" name="id" value={qr.id as string} />
+                          <input type="hidden" name="active" value={qr.is_active ? 'false' : 'true'} />
+                          <ConfirmSubmit message={qr.is_active ? 'Deactivate this QR code? Scans will stop working.' : 'Activate this QR code?'}>
+                            {qr.is_active ? 'Deactivate QR' : 'Activate QR'}
+                          </ConfirmSubmit>
+                        </form>
+                      )}
+                    </div>
+                  </li>
+                );
+              })}
+            </ul>
+
+            <div className="hidden overflow-x-auto rounded-card border border-line bg-card md:block">
+              <table className="min-w-full text-sm">
               <thead className="bg-cream text-left text-xs uppercase tracking-wide text-ink-muted">
                 <tr>
                   <th className="px-4 py-3">Store</th><th className="px-4 py-3 text-right">Entries</th><th className="px-4 py-3 text-right">Sessions (est.)</th>
@@ -139,7 +206,8 @@ export default async function PlatformQrPage({ searchParams }: { searchParams: P
                 })}
               </tbody>
             </table>
-          </div>
+            </div>
+          </>
         )}
       </section>
     </div>

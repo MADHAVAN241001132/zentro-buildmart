@@ -19,7 +19,7 @@ export interface OwnerContext {
  * A user with several stores gets the first one; a store switcher is not built yet.
  */
 export async function getOwnerContext(): Promise<OwnerContext | null> {
-  const supabase = await createSupabaseServerClient();
+  const supabase = await createSupabaseServerClient('owner');
   const { data: auth } = await supabase.auth.getUser();
   const user = auth.user;
   if (!user) return null;

@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { useRouter } from 'next/navigation';
 import { RefreshCw } from 'lucide-react';
 
@@ -74,39 +75,45 @@ export function StartNewSessionButton({
         <span>Start New Shopping Session</span>
       </button>
 
-      {confirmOpen ? (
-        <div
-          role="dialog"
-          aria-modal="true"
-          aria-label="Start New Shopping Session"
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4 backdrop-blur-xs"
-        >
-          <div className="w-full max-w-sm rounded-card border border-line bg-card p-5 shadow-2xl">
-            <h2 className="font-display text-lg font-bold text-burgundy">Start New Shopping Session?</h2>
-            <p className="mt-2 text-xs leading-relaxed text-ink-muted">
-              This will clear the current cart, wishlist, comparison list, and customer details on this device to start a fresh independent shopping session. Previously completed orders are safely preserved.
-            </p>
-            <div className="mt-4 flex justify-end gap-2">
-              <button
-                type="button"
-                disabled={pending}
-                onClick={() => setConfirmOpen(false)}
-                className="rounded-control border border-line bg-white px-3.5 py-2 text-xs font-semibold text-ink"
-              >
-                Cancel
-              </button>
-              <button
-                type="button"
-                disabled={pending}
-                onClick={handleReset}
-                className="rounded-control bg-burgundy px-4 py-2 text-xs font-semibold text-cream hover:bg-burgundy-deep disabled:opacity-50"
-              >
-                {pending ? 'Starting...' : 'Confirm New Session'}
-              </button>
-            </div>
-          </div>
-        </div>
-      ) : null}
+      {confirmOpen && typeof document !== 'undefined'
+        ? createPortal(
+            <div
+              role="dialog"
+              aria-modal="true"
+              aria-label="Start New Shopping Session"
+              className="fixed inset-0 z-[100] flex items-center justify-center overflow-y-auto bg-black/60 p-4 backdrop-blur-xs"
+              onClick={(e) => {
+                if (e.target === e.currentTarget && !pending) setConfirmOpen(false);
+              }}
+            >
+              <div className="my-auto max-h-[90vh] w-full max-w-md overflow-y-auto rounded-card border border-line bg-card p-5 shadow-2xl sm:p-6">
+                <h2 className="font-display text-lg font-bold text-burgundy sm:text-xl">Start New Shopping Session?</h2>
+                <p className="mt-2 text-xs leading-relaxed text-ink-muted sm:text-sm">
+                  This will clear the current cart, wishlist, comparison list, and customer details on this device to start a fresh independent shopping session. Previously completed orders are safely preserved.
+                </p>
+                <div className="mt-5 flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
+                  <button
+                    type="button"
+                    disabled={pending}
+                    onClick={() => setConfirmOpen(false)}
+                    className="min-h-[40px] rounded-control border border-line bg-white px-4 py-2 text-xs font-semibold text-ink hover:bg-cream sm:text-sm"
+                  >
+                    Cancel
+                  </button>
+                  <button
+                    type="button"
+                    disabled={pending}
+                    onClick={handleReset}
+                    className="min-h-[40px] rounded-control bg-burgundy px-4 py-2 text-xs font-semibold text-cream hover:bg-burgundy-deep disabled:opacity-50 sm:text-sm"
+                  >
+                    {pending ? 'Starting...' : 'Confirm New Session'}
+                  </button>
+                </div>
+              </div>
+            </div>,
+            document.body,
+          )
+        : null}
     </>
   );
 }

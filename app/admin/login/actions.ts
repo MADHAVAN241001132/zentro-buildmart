@@ -25,20 +25,20 @@ export async function adminSignInAction(_prev: AdminLoginState, formData: FormDa
   const parsed = schema.safeParse({ email: formData.get('email'), password: formData.get('password') });
   if (!parsed.success) return { ok: false, message: 'Check the highlighted fields', fieldErrors: firstIssue(parsed.error) };
 
-  const supabase = await createSupabaseServerClient();
+  const supabase = await createSupabaseServerClient('admin');
   const { error } = await supabase.auth.signInWithPassword(parsed.data);
   if (error) return { ok: false, message: 'Email or password is incorrect' };
 
   const admin = await getAdminContext();
   if (!admin) {
-    await supabase.auth.signOut();
+    await supabase.auth.signOut({ scope: 'local' });
     return { ok: false, message: 'Email or password is incorrect' };
   }
   redirect('/admin');
 }
 
 export async function adminSignOutAction(): Promise<void> {
-  const supabase = await createSupabaseServerClient();
-  await supabase.auth.signOut();
+  const supabase = await createSupabaseServerClient('admin');
+  await supabase.auth.signOut({ scope: 'local' });
   redirect('/admin/login');
 }

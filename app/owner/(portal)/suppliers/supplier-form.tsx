@@ -4,6 +4,7 @@ import { useActionState } from 'react';
 import { Button } from '@/components/ui/button';
 import { FormMessage } from '@/components/ui/form-message';
 import { CheckField, TextField } from '@/components/owner/field';
+import { OptionalCreationAvatarInput } from '@/components/owner/entity-avatar-field';
 import type { SupplierState } from './actions';
 
 export interface SupplierDefaults {
@@ -39,6 +40,7 @@ export function SupplierForm({
       <TextField name="gstin" label="GSTIN" defaultValue={defaults.gstin} error={e.gstin} />
       <TextField name="paymentTermsDays" label="Payment terms (days)" inputMode="numeric" defaultValue={defaults.paymentTermsDays ?? 30} error={e.paymentTermsDays} />
       <TextField name="address" label="Address" defaultValue={defaults.address} error={e.address} className="md:col-span-2" />
+      {!showActive ? <OptionalCreationAvatarInput name={defaults.name || 'Supplier'} /> : null}
       {showActive ? <CheckField name="isActive" label="Active supplier" defaultChecked={defaults.isActive ?? true} /> : null}
       <div className="md:col-span-2"><FormMessage ok={state.ok} message={state.message} /></div>
       <div className="md:col-span-2"><Button type="submit" disabled={pending}>{pending ? 'Saving…' : submitLabel}</Button></div>

@@ -34,15 +34,15 @@ export default async function SettingsPage() {
   if (!s || !store) return <p className="text-ink">Settings are not available for this store.</p>;
 
   return (
-    <div className="grid gap-6">
+    <div className="grid min-w-0 gap-6">
       <PageHeader eyebrow="Store" title="Settings" description="Payment methods, catalogue visibility, delivery charges and document numbering for this showroom." />
-      <section className="grid gap-1 rounded-card border border-line bg-card p-5 text-sm">
+      <section className="grid min-w-0 gap-1 break-words rounded-card border border-line bg-card p-4 text-sm sm:p-5">
         <p className="font-semibold text-ink">{store.name as string}</p>
         <p className="text-ink-muted">{[store.address_line, store.city, store.state, store.pincode].filter(Boolean).join(', ')}</p>
         <p className="text-ink-muted">{store.phone ? `Phone ${store.phone as string}` : ''}{store.gstin ? ` · GSTIN ${store.gstin as string}` : ''}</p>
         <p className="mt-2 text-xs text-ink-muted">Business name, address and GSTIN are managed by ZENTRO administration.</p>
       </section>
-      <section className="grid gap-2 rounded-card border border-line bg-card p-5 text-sm">
+      <section className="grid min-w-0 gap-2 break-words rounded-card border border-line bg-card p-4 text-sm sm:p-5">
         <h2 className="font-display text-lg text-burgundy">Legal and tax profile</h2>
         <p><span className="text-ink-muted">Registered business name:</span> {(store.legal_name as string | null) ?? store.name as string}</p>
         <p><span className="text-ink-muted">Business category:</span> {(store.business_category as string | null) ?? 'Not set'}</p>
@@ -65,10 +65,10 @@ export default async function SettingsPage() {
           isOwner
         />
       </section>
-      <section id="storefront-studio" className="grid gap-4">
-        <div>
-          <h2 className="font-display text-xl text-burgundy">Storefront Appearance (ZENTRO Storefront Studio)</h2>
-          <p className="text-xs text-ink-muted">Customize your Guest Storefront template, color palette, and optional dashboard theme.</p>
+      <section id="storefront-studio" className="grid min-w-0 gap-4">
+        <div className="min-w-0">
+          <h2 className="font-display text-xl text-burgundy">Assigned Storefront Appearance</h2>
+          <p className="text-xs text-ink-muted">View your active storefront template and color theme assigned by ZENTRO Administration.</p>
         </div>
         <StorefrontStudioEditor
           mode="owner"

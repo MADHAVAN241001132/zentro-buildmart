@@ -53,10 +53,22 @@ export async function uploadEntityAvatarBuffer(
   const sb = createSupabaseAdminClient();
   const ext = contentType === 'image/png' ? 'png' : contentType === 'image/webp' ? 'webp' : 'jpg';
   const objectPath = `${storeId}/${entityType}s/${entityId}-${Date.now()}.${ext}`;
-  const { error } = await sb.storage.from(AVATAR_BUCKET).upload(objectPath, buffer, {
+  let { error } = await sb.storage.from(AVATAR_BUCKET).upload(objectPath, buffer, {
     contentType,
     upsert: true,
   });
+  if (error && /bucket/i.test(error.message)) {
+    await sb.storage.createBucket(AVATAR_BUCKET, {
+      public: true,
+      fileSizeLimit: 3 * 1024 * 1024,
+      allowedMimeTypes: ['image/jpeg', 'image/png', 'image/webp'],
+    });
+    const retry = await sb.storage.from(AVATAR_BUCKET).upload(objectPath, buffer, {
+      contentType,
+      upsert: true,
+    });
+    error = retry.error;
+  }
   if (error) throw new Error(error.message);
   const { data: pub } = sb.storage.from(AVATAR_BUCKET).getPublicUrl(objectPath);
   const url = pub.publicUrl;

@@ -85,9 +85,9 @@ function ImageAssetField({
   };
 
   return (
-    <div className="grid gap-2 rounded-control border border-line bg-cream/30 p-3">
+    <div className="grid min-w-0 gap-2 rounded-control border border-line bg-cream/30 p-3">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <div>
+        <div className="min-w-0">
           <p className="text-xs font-semibold text-ink">{label}</p>
           {hint ? <p className="text-[11px] text-ink-muted">{hint}</p> : null}
         </div>
@@ -120,12 +120,12 @@ function ImageAssetField({
         </div>
       </div>
 
-      <div className="flex items-center gap-3">
+      <div className="flex min-w-0 flex-col gap-2 sm:flex-row sm:items-center sm:gap-3">
         {value ? (
           // eslint-disable-next-line @next/next/no-img-element
-          <img src={value} alt={label} className="h-14 w-24 rounded-control border border-line bg-white object-contain p-1" />
+          <img src={value} alt={label} className="h-14 w-24 shrink-0 rounded-control border border-line bg-white object-contain p-1" />
         ) : (
-          <div className="flex h-14 w-24 items-center justify-center rounded-control border border-dashed border-line bg-white text-[11px] text-ink-muted">
+          <div className="flex h-14 w-24 shrink-0 items-center justify-center rounded-control border border-dashed border-line bg-white text-[11px] text-ink-muted">
             {slot.includes('logo') ? <ZentroLogo size={32} /> : <ImageIcon className="h-5 w-5" />}
           </div>
         )}
@@ -220,9 +220,9 @@ export function CmsStudio({
   };
 
   const workflowBar = (
-    <div className="grid gap-3 rounded-card border border-line bg-card p-4 shadow-xs">
-      <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-ink-muted">
-        <div className="flex flex-wrap items-center gap-2">
+    <div className="grid min-w-0 gap-3 rounded-card border border-line bg-card p-3.5 shadow-xs sm:p-4">
+      <div className="flex min-w-0 flex-wrap items-center justify-between gap-2 text-xs text-ink-muted">
+        <div className="flex min-w-0 flex-wrap items-center gap-2">
           <span
             className={`inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 font-semibold ${
               initialState.status === 'draft_changes'
@@ -242,8 +242,8 @@ export function CmsStudio({
         </div>
 
         {initialState.versions.length > 0 ? (
-          <div className="flex items-center gap-2">
-            <History className="h-3.5 w-3.5 text-burgundy" />
+          <div className="flex w-full min-w-0 items-center gap-2 sm:w-auto">
+            <History className="h-3.5 w-3.5 shrink-0 text-burgundy" />
             <select
               aria-label="Restore previous version"
               defaultValue=""
@@ -253,7 +253,7 @@ export function CmsStudio({
                 runAction(() => restoreCmsVersionAction(vid));
                 e.target.value = '';
               }}
-              className="rounded-control border border-line bg-white px-2.5 py-1 text-xs text-ink"
+              className="w-full min-w-0 max-w-full rounded-control border border-line bg-white px-2.5 py-1.5 text-xs text-ink sm:w-auto"
             >
               <option value="">Restore previous version...</option>
               {initialState.versions.map((v) => (
@@ -511,7 +511,7 @@ export function CmsStudio({
         {workflowBar}
         {previewModal}
 
-        <div className="grid gap-5 rounded-card border border-line bg-card p-5 shadow-xs">
+        <div className="grid min-w-0 gap-5 rounded-card border border-line bg-card p-4 shadow-xs sm:p-5">
           <div>
             <h2 className="font-display text-2xl text-burgundy">Platform Branding</h2>
             <p className="text-xs text-ink-muted">
@@ -628,9 +628,9 @@ export function CmsStudio({
       {workflowBar}
       {previewModal}
 
-      <div className="grid gap-5 lg:grid-cols-[300px_1fr] lg:items-start">
+      <div className="grid min-w-0 gap-5 lg:grid-cols-[300px_1fr] lg:items-start">
         {/* Section Manager Sidebar */}
-        <aside className="grid gap-2 rounded-card border border-line bg-card p-3 shadow-xs">
+        <aside className="grid min-w-0 gap-2 rounded-card border border-line bg-card p-3 shadow-xs">
           <p className="px-2 py-1 text-xs font-bold uppercase tracking-wider text-burgundy">
             Sections &amp; Order
           </p>
@@ -658,11 +658,11 @@ export function CmsStudio({
               <button
                 type="button"
                 onClick={() => setActiveTarget(sec.id)}
-                className="flex-1 truncate text-left py-1"
+                className="min-w-0 flex-1 truncate py-1 text-left"
               >
                 {sec.label}
               </button>
-              <div className="flex items-center gap-0.5">
+              <div className="flex shrink-0 items-center gap-0.5">
                 <button
                   type="button"
                   title="Move Up"
@@ -709,7 +709,7 @@ export function CmsStudio({
         </aside>
 
         {/* Active Section Visual Editor */}
-        <div className="grid min-w-0 gap-4 rounded-card border border-line bg-card p-5 shadow-xs">
+        <div className="grid min-w-0 gap-4 rounded-card border border-line bg-card p-4 shadow-xs sm:p-5">
           {activeTarget === 'navbar' ? (
             <div className="grid gap-4">
               <h3 className="font-display text-xl text-burgundy">Navigation Bar</h3>

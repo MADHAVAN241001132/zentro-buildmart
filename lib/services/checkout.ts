@@ -288,6 +288,41 @@ export interface GuestOrderView {
   paymentState: GuestPaymentState;
 }
 
+export interface GuestOrderSummary {
+  orderNumber: string;
+  orderStatus: string;
+  paymentStatus: string;
+  totalPaise: number;
+  createdAt: string;
+  isOngoing: boolean;
+}
+
+const TERMINAL_ORDER_STATUSES = new Set(['COMPLETED', 'CANCELLED', 'REJECTED', 'DELIVERED']);
+
+/** Lists orders belonging strictly to this store and guest session. */
+export async function listGuestOrders(storeId: string, sessionId: string): Promise<GuestOrderSummary[]> {
+  const admin = createSupabaseAdminClient();
+  const { data, error } = await admin
+    .from('orders')
+    .select('order_number, order_status, payment_status, total_paise, created_at')
+    .eq('store_id', storeId)
+    .eq('guest_session_id', sessionId)
+    .order('created_at', { ascending: false })
+    .limit(20);
+  if (error || !data) return [];
+  return (data as Record<string, unknown>[]).map((row) => {
+    const orderStatus = String(row.order_status ?? '');
+    return {
+      orderNumber: String(row.order_number ?? ''),
+      orderStatus,
+      paymentStatus: String(row.payment_status ?? ''),
+      totalPaise: Number(row.total_paise ?? 0),
+      createdAt: String(row.created_at ?? ''),
+      isOngoing: !TERMINAL_ORDER_STATUSES.has(orderStatus),
+    };
+  });
+}
+
 /** Order for the guest who placed it. Matches on the guest session, never on the order number alone. */
 export async function getGuestOrder(storeId: string, sessionId: string, orderNumber: string): Promise<GuestOrderView | null> {
   const admin = createSupabaseAdminClient();

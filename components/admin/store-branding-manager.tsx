@@ -179,7 +179,7 @@ export function StoreBrandingManager({
   const e = state.fieldErrors ?? {};
 
   return (
-    <form action={formAction} className="grid gap-6 rounded-card border border-line bg-card p-6">
+    <form action={formAction} className="grid min-w-0 gap-6 rounded-card border border-line bg-card p-4 sm:p-6">
       <input type="hidden" name="storeId" value={storeId} />
       <input type="hidden" name="removeLogo" value={removeLogo ? 'true' : 'false'} />
       <input type="hidden" name="removeBanner" value={removeBanner ? 'true' : 'false'} />
@@ -267,7 +267,7 @@ export function StoreBrandingManager({
           ) : null}
         </div>
 
-        <div className="flex flex-wrap items-center gap-4">
+        <div className="flex min-w-0 flex-col gap-4 sm:flex-row sm:items-center">
           <div className="grid h-24 w-32 shrink-0 place-items-center overflow-hidden rounded-control border border-line bg-white p-2">
             {displayedLogo ? (
               <img
@@ -280,14 +280,14 @@ export function StoreBrandingManager({
             )}
           </div>
 
-          <div className="grid gap-2">
+          <div className="grid min-w-0 flex-1 gap-2">
             <input
               ref={logoInputRef}
               type="file"
               name="logoFile"
               accept=".png,.jpg,.jpeg,.webp,image/png,image/jpeg,image/webp"
               onChange={handleLogoChange}
-              className="text-xs text-ink file:mr-3 file:rounded-control file:border file:border-line file:bg-white file:px-3 file:py-1.5 file:text-xs file:font-medium file:text-ink hover:file:bg-cream"
+              className="w-full max-w-full text-xs text-ink file:mr-3 file:rounded-control file:border file:border-line file:bg-white file:px-3 file:py-1.5 file:text-xs file:font-medium file:text-ink hover:file:bg-cream"
             />
             <div className="flex flex-wrap items-center gap-2">
               {logoPreview ? (
@@ -371,14 +371,14 @@ export function StoreBrandingManager({
             )}
           </div>
 
-          <div className="grid gap-2">
+          <div className="grid min-w-0 gap-2">
             <input
               ref={bannerInputRef}
               type="file"
               name="bannerFile"
               accept=".png,.jpg,.jpeg,.webp,image/png,image/jpeg,image/webp"
               onChange={handleBannerChange}
-              className="text-xs text-ink file:mr-3 file:rounded-control file:border file:border-line file:bg-white file:px-3 file:py-1.5 file:text-xs file:font-medium file:text-ink hover:file:bg-cream"
+              className="w-full max-w-full text-xs text-ink file:mr-3 file:rounded-control file:border file:border-line file:bg-white file:px-3 file:py-1.5 file:text-xs file:font-medium file:text-ink hover:file:bg-cream"
             />
             <div className="flex flex-wrap items-center gap-2">
               {bannerPreview ? (
@@ -431,7 +431,7 @@ export function StoreBrandingManager({
 
       <FormMessage ok={state.ok} message={state.message} />
 
-      <div className="flex flex-wrap items-center justify-end gap-3 pt-2">
+      <div className="flex flex-col-reverse gap-2 pt-2 sm:flex-row sm:flex-wrap sm:items-center sm:justify-end sm:gap-3">
         {hasUnsavedChanges ? (
           <button
             type="button"

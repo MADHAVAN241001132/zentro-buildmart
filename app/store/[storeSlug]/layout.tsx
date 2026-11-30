@@ -2,10 +2,12 @@ import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { Suspense, type ReactNode } from 'react';
 import { SiteHeader } from '@/components/guest/site-header';
+import { ActiveOrderTrackingBar } from '@/components/guest/active-order-tracking-bar';
 import { GuestSessionInitializer } from '@/components/guest/guest-session-manager';
 import { StoreFeatureSync } from '@/components/guest/store-feature-sync';
 import { BackButton } from '@/components/ui/back-button';
 import { getCartView } from '@/lib/services/cart';
+import { listGuestOrders } from '@/lib/services/checkout';
 import { getStoreEnabledFeatures } from '@/lib/services/entitlements';
 import { readGuestSession } from '@/lib/services/guest';
 import { countComparison, countWishlist } from '@/lib/services/guest-lists';
@@ -25,11 +27,13 @@ export default async function StoreLayout({ children, params }: { children: Reac
     getStoreAppearance(store.id),
     listGlobalTemplates(),
   ]);
-  const [cart, wishlistCount, compareCount] = await Promise.all([
+  const [cart, wishlistCount, compareCount, guestOrders] = await Promise.all([
     session ? getCartView(store.id, session.id) : Promise.resolve(null),
     session ? countWishlist(store.id, session.id) : Promise.resolve(0),
     session ? countComparison(store.id, session.id) : Promise.resolve(0),
+    session ? listGuestOrders(store.id, session.id) : Promise.resolve([]),
   ]);
+  const ongoingOrders = guestOrders.filter((o) => o.isOngoing);
 
   const resolvedTheme = resolveThemeTokens(appearance, templates);
   const themeVars = buildThemeCssVars(resolvedTheme);
@@ -57,6 +61,8 @@ export default async function StoreLayout({ children, params }: { children: Reac
         showWishlist={enabledFeatures.has('wishlist')}
         showTamilLanguage={enabledFeatures.has('tamil_language')}
         showOrders={enabledFeatures.has('orders')}
+        hasOrders={guestOrders.length > 0}
+        ongoingOrderCount={ongoingOrders.length}
         templateId={resolvedTheme.templateId}
         storeCity={store.city}
         storeState={store.state}
@@ -66,6 +72,7 @@ export default async function StoreLayout({ children, params }: { children: Reac
         <Suspense fallback={null}>
           <BackButton fallbackHref={`/store/${storeSlug}`} />
         </Suspense>
+        <ActiveOrderTrackingBar storeSlug={storeSlug} ongoingOrders={ongoingOrders} />
         {children}
       </main>
       <footer className="border-t border-line bg-card">

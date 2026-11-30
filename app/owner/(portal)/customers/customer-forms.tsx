@@ -4,6 +4,7 @@ import { useActionState } from 'react';
 import { Button } from '@/components/ui/button';
 import { FormMessage } from '@/components/ui/form-message';
 import { CheckField, SelectField, TextField } from '@/components/owner/field';
+import { OptionalCreationAvatarInput } from '@/components/owner/entity-avatar-field';
 import { createCustomerAction, recordCreditEntryAction, type CustomerState } from './actions';
 
 const INITIAL = { ok: false } as CustomerState;
@@ -36,6 +37,7 @@ export function CustomerForm({
       <TextField name="gstin" label="GSTIN (business customers)" defaultValue={defaults.gstin} error={e.gstin} />
       <TextField name="creditLimitRupees" label="Credit limit (₹)" inputMode="decimal" defaultValue={defaults.creditLimitRupees ?? '0'} error={e.creditLimitRupees} />
       <CheckField name="isCreditApproved" label="Approved for credit" defaultChecked={defaults.isCreditApproved} />
+      {!defaults.fullName ? <OptionalCreationAvatarInput name="Customer" /> : null}
       <div className="md:col-span-2"><FormMessage ok={state.ok} message={state.message} /></div>
       <div className="md:col-span-2"><Button type="submit" disabled={pending}>{pending ? 'Saving…' : submitLabel}</Button></div>
     </form>

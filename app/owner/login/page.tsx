@@ -27,8 +27,8 @@ export default async function OwnerLoginPage() {
               <ZentroLogo size={48} className="rounded-lg shadow-rest" />
               <p className="pt-2 text-xs font-semibold uppercase tracking-[0.25em] text-gold">ZENTRO BuildMart</p>
             </Link>
-            <h1 className="font-display text-3xl text-burgundy">Owner sign in</h1>
-            <p className="text-sm text-ink-muted">Manage orders, cash and stock for your showroom.</p>
+            <h1 className="font-display text-3xl text-burgundy">Owner &amp; Staff Sign In</h1>
+            <p className="text-sm text-ink-muted">Access your showroom and manage business operations based on your assigned role.</p>
           </div>
           <LoginForm />
         </div>
