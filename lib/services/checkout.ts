@@ -323,23 +323,14 @@ export async function listGuestOrders(storeId: string, sessionId: string): Promi
   });
 }
 
-/** Order for the guest who placed it. Matches on the guest session, never on the order number alone. */
-export async function getGuestOrder(storeId: string, sessionId: string, orderNumber: string): Promise<GuestOrderView | null> {
-  const admin = createSupabaseAdminClient();
-  const { data: order, error } = await admin
-    .from('orders')
-    .select(
-      `id, order_number, payment_method, payment_status, order_status, customer_name, customer_mobile, subtotal_paise,
+const ORDER_VIEW_SELECT = `id, order_number, payment_method, payment_status, order_status, customer_name, customer_mobile, subtotal_paise,
        discount_paise, tax_paise, total_paise, created_at, paid_at, reservation_expires_at,
-       order_items(product_name_snapshot, variant_label_snapshot, quantity, line_total_paise)`,
-    )
-    .eq('store_id', storeId)
-    .eq('guest_session_id', sessionId)
-    .eq('order_number', orderNumber)
-    .maybeSingle();
-  if (error) throw new Error('Could not load order');
-  if (!order) return null;
+       order_items(product_name_snapshot, variant_label_snapshot, quantity, line_total_paise)`;
 
+async function buildGuestOrderView(
+  admin: ReturnType<typeof createSupabaseAdminClient>,
+  order: Record<string, unknown>,
+): Promise<GuestOrderView> {
   const { data: payment } = await admin
     .from('payments')
     .select('provider, provider_order_id')
@@ -402,6 +393,54 @@ export async function getGuestOrder(storeId: string, sessionId: string, orderNum
     reservationExpiresAt: (order.reservation_expires_at as string | null) ?? null,
     paymentState,
   };
+}
+
+function normalizePhoneDigits(phone: string): string {
+  const digits = phone.replace(/\D/g, '');
+  return digits.length > 10 ? digits.slice(-10) : digits;
+}
+
+/** Order for the guest who placed it. Matches on the guest session, never on the order number alone. */
+export async function getGuestOrder(storeId: string, sessionId: string, orderNumber: string): Promise<GuestOrderView | null> {
+  const admin = createSupabaseAdminClient();
+  const { data: order, error } = await admin
+    .from('orders')
+    .select(ORDER_VIEW_SELECT)
+    .eq('store_id', storeId)
+    .eq('guest_session_id', sessionId)
+    .eq('order_number', orderNumber)
+    .maybeSingle();
+  if (error) throw new Error('Could not load order');
+  if (!order) return null;
+  return buildGuestOrderView(admin, order as Record<string, unknown>);
+}
+
+/**
+ * Allows a guest to track an order from another device/browser ONLY by providing both the
+ * exact Order ID and matching customer mobile number used at checkout.
+ */
+export async function lookupGuestOrderByOrderAndMobile(
+  storeId: string,
+  orderNumber: string,
+  mobileInput: string,
+): Promise<GuestOrderView | null> {
+  const cleanOrder = orderNumber.trim().toUpperCase();
+  const cleanMobile = normalizePhoneDigits(mobileInput);
+  if (!cleanOrder || cleanMobile.length < 10) return null;
+
+  const admin = createSupabaseAdminClient();
+  const { data: order, error } = await admin
+    .from('orders')
+    .select(ORDER_VIEW_SELECT)
+    .eq('store_id', storeId)
+    .eq('order_number', cleanOrder)
+    .maybeSingle();
+  if (error || !order) return null;
+
+  const storedMobile = normalizePhoneDigits(String((order as Record<string, unknown>).customer_mobile ?? ''));
+  if (!storedMobile || storedMobile !== cleanMobile) return null;
+
+  return buildGuestOrderView(admin, order as Record<string, unknown>);
 }
 
 /**

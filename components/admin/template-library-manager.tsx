@@ -1,8 +1,9 @@
 'use client';
 
 import { useState, useTransition } from 'react';
-import { CheckCircle2, Edit3, Eye, EyeOff, Lock, Save, X } from 'lucide-react';
+import { CheckCircle2, Edit3, Eye, EyeOff, Lock, Monitor, Save, X } from 'lucide-react';
 import { updateGlobalTemplateAction } from '@/app/admin/(portal)/settings/template-actions';
+import { StorefrontPreviewModal } from '@/components/studio/storefront-preview-modal';
 import type { TemplateDefinition, TemplateId } from '@/lib/themes/templates';
 
 export function TemplateLibraryManager({
@@ -13,6 +14,7 @@ export function TemplateLibraryManager({
   storeCounts: Record<TemplateId, number>;
 }) {
   const [editing, setEditing] = useState<TemplateDefinition | null>(null);
+  const [previewTpl, setPreviewTpl] = useState<TemplateDefinition | null>(null);
   const [name, setName] = useState('');
   const [tagline, setTagline] = useState('');
   const [description, setDescription] = useState('');
@@ -105,6 +107,14 @@ export function TemplateLibraryManager({
               <div className="mt-auto flex flex-wrap gap-2 pt-2">
                 <button
                   type="button"
+                  onClick={() => setPreviewTpl(tpl)}
+                  className="inline-flex items-center gap-1 rounded-control border border-burgundy/40 bg-card px-3 py-1.5 font-semibold text-burgundy hover:bg-burgundy hover:text-cream"
+                >
+                  <Monitor className="h-3.5 w-3.5" />
+                  <span>Live Preview</span>
+                </button>
+                <button
+                  type="button"
                   onClick={() => openEdit(tpl)}
                   className="inline-flex items-center gap-1 rounded-control border border-line bg-cream px-3 py-1.5 font-semibold text-ink hover:border-burgundy"
                 >
@@ -178,6 +188,17 @@ export function TemplateLibraryManager({
             </div>
           </div>
         </div>
+      ) : null}
+      {previewTpl ? (
+        <StorefrontPreviewModal
+          open={Boolean(previewTpl)}
+          onClose={() => setPreviewTpl(null)}
+          templateId={previewTpl.id}
+          paletteId={previewTpl.defaultPalette.id}
+          scope="guest_and_dashboards"
+          templates={templates}
+          storeName="ZENTRO Sample Showroom"
+        />
       ) : null}
     </div>
   );

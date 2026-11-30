@@ -17,13 +17,13 @@ import {
 } from 'lucide-react';
 import {
   DEFAULT_TEMPLATES,
-  PALETTE_MAP,
   resolveThemeTokens,
   type ColorPalette,
   type TemplateDefinition,
   type TemplateId,
   type ThemeScope,
 } from '@/lib/themes/templates';
+import { ScaledPreviewFrame } from './scaled-preview-frame';
 
 export type PreviewDevice = 'desktop' | 'tablet' | 'mobile';
 export type PreviewSurface = 'guest' | 'owner' | 'staff';
@@ -81,15 +81,12 @@ export function StorefrontPreviewModal({
     [templateId, paletteId, customColors, templates],
   );
 
-  const dashboardPalette =
-    scope === 'guest_and_dashboards'
-      ? resolved.palette
-      : PALETTE_MAP.royal_heritage ?? templates[0]!.defaultPalette;
-
   const iframeSrc = useMemo(() => {
     const params = new URLSearchParams();
     params.set('templateId', templateId);
     params.set('paletteId', paletteId);
+    params.set('surface', surface);
+    params.set('scope', scope);
     if (storeSlug) params.set('storeSlug', storeSlug);
     if (storeName) params.set('storeName', storeName);
     if (storeLogoUrl) params.set('storeLogoUrl', storeLogoUrl);
@@ -98,7 +95,7 @@ export function StorefrontPreviewModal({
     }
     params.set('v', String(refreshNonce));
     return `/preview/storefront?${params.toString()}`;
-  }, [templateId, paletteId, storeSlug, storeName, storeLogoUrl, customColors, refreshNonce]);
+  }, [templateId, paletteId, surface, scope, storeSlug, storeName, storeLogoUrl, customColors, refreshNonce]);
 
   if (!open) return null;
 
@@ -214,145 +211,15 @@ export function StorefrontPreviewModal({
         </div>
 
         {/* Preview Viewport */}
-        <div className="flex flex-1 items-start justify-center overflow-auto bg-neutral-900/15 p-3 sm:p-5">
-          {surface === 'guest' ? (
-            <div
-              className="h-full shrink-0 overflow-hidden rounded-card border border-line bg-white shadow-2xl transition-all duration-200"
-              style={{ width: `${targetWidth}px`, minWidth: `${targetWidth}px`, minHeight: '640px' }}
-            >
-              <iframe
-                key={iframeSrc}
-                title={`Guest Storefront Preview (${device})`}
-                src={iframeSrc}
-                className="block h-full w-full border-0 bg-white"
-                style={{ width: `${targetWidth}px`, minHeight: '640px' }}
-              />
-            </div>
-          ) : (
-            <div
-              className="shrink-0 overflow-hidden rounded-card border shadow-2xl transition-all duration-200"
-              style={{
-                width: `${targetWidth}px`,
-                maxWidth: '100%',
-                minHeight: '560px',
-                backgroundColor: dashboardPalette.background,
-                borderColor: dashboardPalette.border,
-                color: dashboardPalette.text,
-              }}
-            >
-              <div className={`grid min-h-[560px] ${device === 'mobile' ? 'grid-cols-1' : 'grid-cols-[220px_1fr]'}`}>
-                {/* Sidebar */}
-                <aside
-                  className="flex flex-col gap-3 p-4"
-                  style={{
-                    background: `linear-gradient(180deg, ${dashboardPalette.sidebarStart}, ${dashboardPalette.sidebarEnd})`,
-                    color: dashboardPalette.sidebarText,
-                  }}
-                >
-                  <div className="flex items-center gap-2.5 border-b border-white/15 pb-3">
-                    {storeLogoUrl ? (
-                      <img src={storeLogoUrl} alt={storeName} className="h-8 w-8 rounded bg-white object-contain p-0.5" />
-                    ) : null}
-                    <div className="min-w-0">
-                      <p className="truncate font-display text-sm font-bold" style={{ color: dashboardPalette.sidebarAccent }}>
-                        {surface === 'owner' ? 'ZENTRO Owner' : 'ZENTRO Staff'}
-                      </p>
-                      <p className="truncate text-[11px] opacity-80">{storeName || 'Demonstration Store'}</p>
-                    </div>
-                  </div>
-                  <nav className={`grid gap-1 text-xs ${device === 'mobile' ? 'grid-cols-3' : 'grid-cols-1'}`}>
-                    {[
-                      'Dashboard',
-                      'Products',
-                      'Categories',
-                      'Inventory',
-                      'Orders & POS',
-                      ...(surface === 'owner' ? ['Quotations', 'Reports & PDF', 'Storefront Studio'] : []),
-                    ].map((item, idx) => (
-                      <span
-                        key={item}
-                        className="rounded px-2.5 py-1.5 font-medium"
-                        style={
-                          idx === 0
-                            ? { backgroundColor: 'rgba(255,255,255,0.16)', color: dashboardPalette.sidebarAccent, fontWeight: 700 }
-                            : { opacity: 0.85 }
-                        }
-                      >
-                        {item}
-                      </span>
-                    ))}
-                  </nav>
-                </aside>
-
-                {/* Main Portal Area */}
-                <div className="flex flex-col gap-5 p-4 sm:p-6">
-                  <div className="flex flex-wrap items-center justify-between gap-3 border-b pb-4" style={{ borderColor: dashboardPalette.border }}>
-                    <div>
-                      <p className="text-[11px] font-semibold uppercase tracking-wider" style={{ color: dashboardPalette.textMuted }}>
-                        {scope === 'guest_and_dashboards'
-                          ? `${resolved.palette.name} Theme Active`
-                          : 'Default Royal Heritage Burgundy (Guest Storefront Only)'}
-                      </p>
-                      <h4 className="font-display text-xl font-semibold" style={{ color: dashboardPalette.primary }}>
-                        {surface === 'owner' ? 'Store Owner Portal' : 'Store Staff Portal'} — {storeName || 'Preview'}
-                      </h4>
-                    </div>
-                    <div className="flex items-center gap-2">
-                      <span
-                        className="rounded-control border px-3 py-1.5 text-xs font-semibold"
-                        style={{ borderColor: dashboardPalette.border, backgroundColor: dashboardPalette.card, color: dashboardPalette.text }}
-                      >
-                        Export PDF
-                      </span>
-                      <span
-                        className="rounded-control px-3 py-1.5 text-xs font-semibold"
-                        style={{ backgroundColor: dashboardPalette.primary, color: dashboardPalette.onPrimary }}
-                      >
-                        + Add Product
-                      </span>
-                    </div>
-                  </div>
-
-                  {/* KPI Row */}
-                  <div className={`grid gap-3 ${device === 'mobile' ? 'grid-cols-1' : 'grid-cols-3'}`}>
-                    {[
-                      { label: 'Active Products', value: '12 SKUs', note: 'In stock & synced' },
-                      { label: 'Showroom Categories', value: '5 Groups', note: 'Catalogue ready' },
-                      { label: 'Dashboard Theme', value: scope === 'guest_and_dashboards' ? resolved.palette.name : 'Burgundy', note: surface === 'owner' ? 'Owner View' : 'Staff View' },
-                    ].map((kpi, i) => (
-                      <div
-                        key={kpi.label}
-                        className="rounded-card border p-3.5"
-                        style={{ backgroundColor: dashboardPalette.card, borderColor: dashboardPalette.border }}
-                      >
-                        <p className="text-[11px]" style={{ color: dashboardPalette.textMuted }}>{kpi.label}</p>
-                        <p className="mt-1 text-lg font-bold" style={{ color: dashboardPalette.chartSeries[i % 5] }}>{kpi.value}</p>
-                        <p className="mt-0.5 text-[10px]" style={{ color: dashboardPalette.textMuted }}>{kpi.note}</p>
-                      </div>
-                    ))}
-                  </div>
-
-                  {/* Sample Chart & Table */}
-                  <div className="rounded-card border p-4" style={{ backgroundColor: dashboardPalette.card, borderColor: dashboardPalette.border }}>
-                    <p className="mb-3 text-xs font-semibold" style={{ color: dashboardPalette.primary }}>
-                      Portal Chart &amp; Palette Verification
-                    </p>
-                    <div className="flex h-24 items-end gap-3">
-                      {dashboardPalette.chartSeries.map((color, idx) => (
-                        <div key={idx} className="flex flex-1 flex-col items-center gap-1">
-                          <div
-                            className="w-full rounded-t"
-                            style={{ height: `${35 + ((idx * 17) % 55)}px`, backgroundColor: color }}
-                          />
-                          <span className="text-[10px]" style={{ color: dashboardPalette.textMuted }}>S{idx + 1}</span>
-                        </div>
-                      ))}
-                    </div>
-                  </div>
-                </div>
-              </div>
-            </div>
-          )}
+        <div className="flex flex-1 overflow-hidden bg-neutral-900/15">
+          <ScaledPreviewFrame targetWidth={targetWidth} minHeight={640}>
+            <iframe
+              key={`${iframeSrc}-${device}`}
+              title={`${surface} Preview (${device})`}
+              src={iframeSrc}
+              className="block h-full w-full border-0 bg-white"
+            />
+          </ScaledPreviewFrame>
         </div>
 
         {/* Bottom Action Footer */}

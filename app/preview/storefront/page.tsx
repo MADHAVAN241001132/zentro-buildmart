@@ -1,6 +1,10 @@
 import Link from 'next/link';
+import { Banknote, Boxes, ClipboardList, IndianRupee, PackageCheck, TrendingUp } from 'lucide-react';
 import { SiteHeader } from '@/components/guest/site-header';
 import { StorefrontHomeTemplate } from '@/components/guest/templates/storefront-home-templates';
+import { PageHeader } from '@/components/owner/page-header';
+import { StatCard } from '@/components/owner/stat-card';
+import { PortalShell, type PortalNavGroup } from '@/components/portal/portal-shell';
 import { getAdminContext } from '@/lib/services/admin';
 import { getStoreEnabledFeatures } from '@/lib/services/entitlements';
 import { getOwnerContext } from '@/lib/services/owner';
@@ -134,6 +138,8 @@ export default async function StorefrontPreviewPage({
     storeSlug?: string;
     storeName?: string;
     storeLogoUrl?: string;
+    surface?: string;
+    scope?: string;
   }>;
 }) {
   const [admin, owner, sp, templates] = await Promise.all([
@@ -202,6 +208,85 @@ export default async function StorefrontPreviewPage({
     featured = sample.featured;
     brands = sample.brands;
     isSampleData = true;
+  }
+
+  const surface = sp.surface === 'owner' || sp.surface === 'staff' ? sp.surface : 'guest';
+  const scope = sp.scope === 'guest_and_dashboards' ? 'guest_and_dashboards' : 'guest_only';
+
+  if (surface === 'owner' || surface === 'staff') {
+    const portalAppearance =
+      scope === 'guest_and_dashboards'
+        ? { templateId, paletteId, customColors }
+        : { templateId: 'royal_heritage' as const, paletteId: 'royal_heritage', customColors: null };
+    const portalResolved = resolveThemeTokens(portalAppearance, templates);
+    const portalVars = buildThemeCssVars(portalResolved);
+
+    const navGroups: PortalNavGroup[] = [
+      {
+        heading: 'Operations',
+        items: [
+          { href: '/owner', label: 'Dashboard' },
+          { href: '/owner/pos', label: 'POS Billing' },
+          { href: '/owner/orders', label: 'Orders' },
+          { href: '/owner/products', label: 'Products' },
+          { href: '/owner/categories', label: 'Categories & Brands' },
+          { href: '/owner/inventory', label: 'Inventory' },
+        ],
+      },
+      ...(surface === 'owner'
+        ? [
+            {
+              heading: 'Management',
+              items: [
+                { href: '/owner/reports', label: 'Business Reports' },
+                { href: '/owner/staff', label: 'Staff & Roles' },
+                { href: '/owner/settings', label: 'Store Settings' },
+              ],
+            },
+          ]
+        : []),
+    ];
+
+    async function noopSignOut() {
+      'use server';
+    }
+
+    return (
+      <div style={portalVars} data-template={portalResolved.templateId}>
+        <PortalShell
+          portalTitle={store.name}
+          portalSubtitle={surface === 'owner' ? 'Store Owner Portal' : 'Store Staff Portal'}
+          navGroups={navGroups}
+          userName={surface === 'owner' ? 'Store Owner' : 'Showroom Staff'}
+          userEmail={surface === 'owner' ? 'owner@showroom.zentro' : 'staff@showroom.zentro'}
+          avatarUrl={store.logoUrl}
+          profileHref="/owner/profile"
+          settingsHref={surface === 'owner' ? '/owner/settings' : null}
+          signOutAction={noopSignOut}
+        >
+          <div className="grid min-w-0 gap-6">
+            <div className="rounded-control border border-gold/40 bg-burgundy-deep px-4 py-2 text-xs font-medium text-on-primary">
+              Isolated {surface === 'owner' ? 'Owner' : 'Staff'} Portal Preview ·{' '}
+              <strong className="text-gold">{portalResolved.palette.name}</strong>{' '}
+              ({scope === 'guest_and_dashboards' ? 'Storefront + Dashboards' : 'Default Burgundy — Guest Storefront Only'})
+            </div>
+            <PageHeader
+              eyebrow={surface === 'owner' ? 'Store Owner Portal' : 'Store Staff Portal'}
+              title={store.name}
+              description="Live portal preview using the actual PortalShell, typography, responsive grids, and theme tokens."
+            />
+            <ul className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
+              <li><StatCard label="Gross sales" value="₹4,82,500" icon={<IndianRupee className="h-5 w-5" />} hint="This month" tone="positive" /></li>
+              <li><StatCard label="Orders placed" value="48" icon={<ClipboardList className="h-5 w-5" />} hint="All statuses" /></li>
+              <li><StatCard label="Paid orders" value="42" icon={<PackageCheck className="h-5 w-5" />} hint="Payment received" /></li>
+              <li><StatCard label="Cash awaiting" value="₹18,400" icon={<Banknote className="h-5 w-5" />} hint="3 pending" tone="attention" /></li>
+              <li><StatCard label="Active SKUs" value={String(featured.length || 12)} icon={<Boxes className="h-5 w-5" />} hint={`${categories.length} categories`} /></li>
+              <li><StatCard label="Gross profit" value="₹1,14,200" icon={<TrendingUp className="h-5 w-5" />} hint="Margin 23.6%" /></li>
+            </ul>
+          </div>
+        </PortalShell>
+      </div>
+    );
   }
 
   return (

@@ -85,7 +85,7 @@ export function SiteHeader({
     { href: `${base}/projects`, label: t('nav.projects'), icon: Ruler, visible: showProjects, count: 0 },
     { href: `${base}/visualizer`, label: t('nav.visualizer'), icon: Camera, visible: showVisualizer, count: 0 },
     { href: `${base}/wishlist`, label: t('nav.wishlist'), icon: Heart, visible: showWishlist, count: wishlistCount },
-    { href: `${base}/orders`, label: ongoingOrderCount > 0 ? 'Track Order' : 'My Orders', icon: PackageCheck, visible: showOrders && hasOrders, count: ongoingOrderCount },
+    { href: `${base}/orders`, label: hasOrders ? (ongoingOrderCount > 0 ? 'Track Order' : 'My Orders') : 'Track Order', icon: PackageCheck, visible: showOrders, count: hasOrders ? ongoingOrderCount : 0 },
   ].filter((item) => item.visible);
 
   const moreActive = secondaryItems.some((item) => isActive(item.href));
@@ -192,9 +192,9 @@ export function SiteHeader({
                 {t('nav.projects')}
               </Link>
             ) : null}
-            {showOrders && hasOrders ? (
+            {showOrders ? (
               <Link href={`${base}/orders`} className={navLinkClass(isActive(`${base}/orders`))}>
-                {ongoingOrderCount > 0 ? `Track Order (${ongoingOrderCount})` : 'My Orders'}
+                {hasOrders ? (ongoingOrderCount > 0 ? `Track Order (${ongoingOrderCount})` : 'My Orders') : 'Track Order'}
               </Link>
             ) : null}
           </nav>

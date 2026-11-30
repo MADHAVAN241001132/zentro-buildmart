@@ -43,3 +43,32 @@ test('guest order tracking isolates by store and guest session and new session m
   const modal = readFileSync(join(root, 'components/guest/guest-session-manager.tsx'), 'utf8');
   assert.match(modal, /createPortal/);
 });
+
+test('manual guest order tracking verifies order number and mobile, and header shows Track Order without session orders', () => {
+  const checkout = readFileSync(join(root, 'lib/services/checkout.ts'), 'utf8');
+  assert.match(checkout, /export async function lookupGuestOrderByOrderAndMobile/);
+  assert.match(checkout, /storedMobile !== cleanMobile/);
+
+  const ordersPage = readFileSync(join(root, 'app/store/[storeSlug]/orders/page.tsx'), 'utf8');
+  assert.match(ordersPage, /ManualOrderTrackForm/);
+
+  const header = readFileSync(join(root, 'components/guest/site-header.tsx'), 'utf8');
+  assert.match(header, /hasOrders \? \(ongoingOrderCount > 0 \? `Track Order \(\$\{ongoingOrderCount\}\)` : 'My Orders'\) : 'Track Order'/);
+});
+
+test('template and CMS previews use ScaledPreviewFrame and real iframe surfaces', () => {
+  const frame = readFileSync(join(root, 'components/studio/scaled-preview-frame.tsx'), 'utf8');
+  assert.match(frame, /ResizeObserver/);
+  assert.match(frame, /transform:\s*`scale\(\$\{scale\}\)`/);
+
+  const previewModal = readFileSync(join(root, 'components/studio/storefront-preview-modal.tsx'), 'utf8');
+  assert.match(previewModal, /ScaledPreviewFrame/);
+  assert.match(previewModal, /params\.set\('surface', surface\)/);
+
+  const cms = readFileSync(join(root, 'components/admin/cms-studio.tsx'), 'utf8');
+  assert.match(cms, /ScaledPreviewFrame/);
+
+  const tplLib = readFileSync(join(root, 'components/admin/template-library-manager.tsx'), 'utf8');
+  assert.match(tplLib, /StorefrontPreviewModal/);
+  assert.match(tplLib, /Live Preview/);
+});

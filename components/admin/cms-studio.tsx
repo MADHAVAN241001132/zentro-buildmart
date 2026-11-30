@@ -24,6 +24,7 @@ import {
   Upload,
   X,
 } from 'lucide-react';
+import { ScaledPreviewFrame } from '@/components/studio/scaled-preview-frame';
 import {
   DEFAULT_PLATFORM_CMS,
   type CmsSectionId,
@@ -476,27 +477,15 @@ export function CmsStudio({
           </button>
         </div>
       </div>
-      <div className={`mx-auto flex flex-1 w-full items-start justify-center overflow-auto bg-neutral-900 p-3 sm:p-4 ${previewFullscreen ? 'max-w-none rounded-none' : 'max-w-[1520px] rounded-b-card'}`}>
-        <div
-          className="h-full shrink-0 overflow-hidden rounded-lg border border-gold/40 bg-white shadow-2xl transition-all duration-200"
-          style={{
-            width: `${previewWidthMap[previewViewport]}px`,
-            minWidth: `${previewWidthMap[previewViewport]}px`,
-            minHeight: '72vh',
-          }}
-        >
+      <div className={`mx-auto flex flex-1 w-full overflow-hidden bg-neutral-900 ${previewFullscreen ? 'max-w-none rounded-none' : 'max-w-[1520px] rounded-b-card'}`}>
+        <ScaledPreviewFrame targetWidth={previewWidthMap[previewViewport]} minHeight={640}>
           <iframe
-            key={`cms-preview-${previewNonce}`}
+            key={`cms-preview-${previewNonce}-${previewViewport}`}
             title={`Landing Page Live Preview (${previewViewport})`}
             src={`/?preview=cms&live=1&v=${previewNonce}`}
-            style={{
-              width: `${previewWidthMap[previewViewport]}px`,
-              height: '100%',
-              minHeight: '72vh',
-            }}
-            className="block border-0 bg-white"
+            className="block h-full w-full border-0 bg-white"
           />
-        </div>
+        </ScaledPreviewFrame>
       </div>
     </div>
   ) : null;

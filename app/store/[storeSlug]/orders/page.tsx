@@ -1,8 +1,8 @@
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { StatusBadge } from '@/components/ui/status-badge';
-import { EmptyState } from '@/components/ui/empty-state';
 import { buttonClass } from '@/components/ui/button';
+import { ManualOrderTrackForm } from '@/components/guest/manual-order-track-form';
 import { formatINR } from '@/lib/money';
 import { listGuestOrders } from '@/lib/services/checkout';
 import { readGuestSession } from '@/lib/services/guest';
@@ -24,24 +24,20 @@ export default async function GuestOrdersPage({
   return (
     <div className="mx-auto grid max-w-3xl gap-6">
       <header className="grid gap-1">
-        <p className="text-xs font-semibold uppercase tracking-[0.2em] text-gold">My Orders</p>
-        <h1 className="font-display text-3xl text-burgundy">Order Tracking &amp; History</h1>
+        <p className="text-xs font-semibold uppercase tracking-[0.2em] text-gold">
+          {orders.length > 0 ? 'My Orders' : 'Track Order'}
+        </p>
+        <h1 className="font-display text-3xl text-burgundy">
+          {orders.length > 0 ? 'Order Tracking & History' : 'Track Your Order'}
+        </h1>
         <p className="text-sm text-ink-muted">
-          Orders placed in your current shopping session at {store.name}.
+          {orders.length > 0
+            ? `Orders placed in your current shopping session at ${store.name}.`
+            : `Track an order placed at ${store.name} using your Order ID and checkout mobile number.`}
         </p>
       </header>
 
-      {orders.length === 0 ? (
-        <EmptyState
-          title="No orders in this session yet"
-          body="Once you place an order, you can track its live status and download receipts here."
-          action={
-            <Link href={`/store/${storeSlug}`} className={buttonClass('primary')}>
-              Browse Catalogue
-            </Link>
-          }
-        />
-      ) : (
+      {orders.length > 0 ? (
         <ul className="grid gap-3">
           {orders.map((o) => (
             <li
@@ -67,7 +63,9 @@ export default async function GuestOrdersPage({
             </li>
           ))}
         </ul>
-      )}
+      ) : null}
+
+      <ManualOrderTrackForm storeSlug={storeSlug} />
     </div>
   );
 }
