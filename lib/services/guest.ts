@@ -49,3 +49,25 @@ export async function ensureGuestSession(storeId: string, storeSlug: string): Pr
   });
   return { id: data.id as string };
 }
+
+/** Ends the current local session cookie and issues a brand-new isolated guest session for this store. */
+export async function resetGuestSession(storeId: string, storeSlug: string): Promise<GuestSession> {
+  const token = generateGuestToken();
+  const expiresAt = new Date(Date.now() + GUEST_TTL_DAYS * 86_400_000).toISOString();
+  const { data, error } = await createSupabaseAdminClient()
+    .from('guest_sessions')
+    .insert({ store_id: storeId, token_hash: hashGuestToken(token), expires_at: expiresAt })
+    .select('id')
+    .single();
+  if (error || !data) throw new Error('Could not start a new guest session');
+
+  const jar = await cookies();
+  jar.set(guestCookieName(storeSlug), token, {
+    httpOnly: true,
+    sameSite: 'lax',
+    secure: process.env.NODE_ENV === 'production',
+    path: '/',
+    maxAge: GUEST_TTL_DAYS * 86_400,
+  });
+  return { id: data.id as string };
+}

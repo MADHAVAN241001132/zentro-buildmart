@@ -78,28 +78,57 @@ export default async function ProductImportPage({ searchParams }: { searchParams
         {batches.length === 0 ? (
           <p className="text-sm text-ink/70">No imports yet.</p>
         ) : (
-          <table className="w-full text-sm">
-            <thead className="text-left text-ink/70">
-              <tr>
-                <th className="py-2">When</th>
-                <th>File</th>
-                <th>Type</th>
-                <th>Rows</th>
-                <th>Status</th>
-              </tr>
-            </thead>
-            <tbody>
+          <>
+            {/* Mobile cards */}
+            <ul className="grid gap-3 md:hidden">
               {batches.map((b) => (
-                <tr key={b.id} className="border-t">
-                  <td className="py-2">{new Date(b.created_at).toLocaleString('en-IN', { timeZone: 'Asia/Kolkata' })}</td>
-                  <td><Link className="underline" href={`/owner/products/import/${b.id}`}>{b.file_name}</Link></td>
-                  <td>{b.kind === 'prices' ? 'Price update' : 'Products and variants'}</td>
-                  <td>{b.total_rows} ({b.ready_rows} ready, {b.error_rows} errors, {b.skipped_rows} skipped)</td>
-                  <td>{b.status === 'applied' ? 'Applied' : 'Preview, not applied'}</td>
-                </tr>
+                <li key={b.id} className="grid gap-2 rounded-card border border-line bg-card p-4 text-sm">
+                  <div className="flex items-start justify-between gap-2">
+                    <Link className="min-w-0 break-all font-semibold text-burgundy underline" href={`/owner/products/import/${b.id}`}>
+                      {b.file_name}
+                    </Link>
+                    <span className="shrink-0 rounded-full bg-cream px-2 py-0.5 text-[11px] font-semibold text-ink">
+                      {b.status === 'applied' ? 'Applied' : 'Preview'}
+                    </span>
+                  </div>
+                  <p className="text-xs text-ink-muted">
+                    {new Date(b.created_at).toLocaleString('en-IN', { timeZone: 'Asia/Kolkata' })} · {b.kind === 'prices' ? 'Price update' : 'Products and variants'}
+                  </p>
+                  <div className="flex flex-wrap gap-3 text-xs">
+                    <span>Total: <strong>{b.total_rows}</strong></span>
+                    <span className="text-emerald-700">Ready: <strong>{b.ready_rows}</strong></span>
+                    <span className="text-danger">Errors: <strong>{b.error_rows}</strong></span>
+                    <span className="text-ink-muted">Skipped: <strong>{b.skipped_rows}</strong></span>
+                  </div>
+                </li>
               ))}
-            </tbody>
-          </table>
+            </ul>
+            {/* Desktop table */}
+            <div className="hidden overflow-x-auto rounded-card border border-line bg-card md:block">
+              <table className="w-full text-sm">
+                <thead className="bg-cream/60 text-left text-ink/70">
+                  <tr>
+                    <th className="px-4 py-2.5">When</th>
+                    <th className="px-4 py-2.5">File</th>
+                    <th className="px-4 py-2.5">Type</th>
+                    <th className="px-4 py-2.5">Rows</th>
+                    <th className="px-4 py-2.5">Status</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {batches.map((b) => (
+                    <tr key={b.id} className="border-t border-line">
+                      <td className="px-4 py-2.5">{new Date(b.created_at).toLocaleString('en-IN', { timeZone: 'Asia/Kolkata' })}</td>
+                      <td className="px-4 py-2.5"><Link className="underline" href={`/owner/products/import/${b.id}`}>{b.file_name}</Link></td>
+                      <td className="px-4 py-2.5">{b.kind === 'prices' ? 'Price update' : 'Products and variants'}</td>
+                      <td className="px-4 py-2.5">{b.total_rows} ({b.ready_rows} ready, {b.error_rows} errors, {b.skipped_rows} skipped)</td>
+                      <td className="px-4 py-2.5">{b.status === 'applied' ? 'Applied' : 'Preview, not applied'}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </>
         )}
       </section>
     </div>

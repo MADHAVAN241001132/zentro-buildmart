@@ -206,19 +206,70 @@ export function StorefrontStudioEditor({
         </dl>
       </section>
 
-      {/* Template Gallery */}
-      <section className="grid gap-4">
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <div>
-            <h3 className="font-display text-xl text-burgundy">1. Select Storefront Template</h3>
-            <p className="text-xs text-ink-muted">Choose from eight professionally crafted, responsive construction-retail templates.</p>
+      {/* Template Gallery (Admin) or Read-Only Current Template (Owner) */}
+      {mode === 'owner' ? (
+        <section className="grid gap-4 rounded-card border border-line bg-card p-5 shadow-xs">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h3 className="font-display text-xl text-burgundy">1. Current Storefront Template</h3>
+              <p className="text-xs text-ink-muted">
+                Your storefront template is managed by the platform administrator. Contact the administrator to request a template change.
+              </p>
+            </div>
+            <span className="rounded-full bg-emerald-50 px-2.5 py-0.5 text-[11px] font-semibold text-emerald-700">
+              Assigned &amp; Active
+            </span>
           </div>
-        </div>
+          <div className="grid gap-4 sm:grid-cols-[240px_1fr] sm:items-center">
+            <div className="overflow-hidden rounded-card border border-line bg-cream aspect-[16/10]">
+              <img src={activeTemplate.previewImage} alt={activeTemplate.name} className="h-full w-full object-cover object-top" />
+            </div>
+            <div className="grid gap-2">
+              <div className="flex flex-wrap items-center gap-2">
+                <h4 className="font-display text-lg font-semibold text-ink">{activeTemplate.name}</h4>
+                <span className="rounded-full border border-line bg-cream px-2 py-0.5 text-[11px] font-medium text-ink-muted">
+                  {resolved.palette.name}
+                </span>
+              </div>
+              <p className="text-xs text-ink-muted">{activeTemplate.description}</p>
+              <div className="flex flex-wrap items-center gap-1.5 pt-1">
+                {[resolved.palette.primary, resolved.palette.accent, resolved.palette.background, resolved.palette.card].map((hex, idx) => (
+                  <span key={idx} title={hex} className="h-4 w-4 rounded-full border border-line" style={{ backgroundColor: hex }} />
+                ))}
+                <span className="ml-2 text-[11px] text-ink-muted">
+                  {activeTemplate.headingFont} / {activeTemplate.bodyFont}
+                </span>
+              </div>
+              <div className="pt-2">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setPreviewSurface('guest');
+                    setPreviewDevice('desktop');
+                    setPreviewOpen(true);
+                  }}
+                  className="inline-flex min-h-[36px] items-center gap-1.5 rounded-control border border-burgundy/40 bg-cream px-3.5 text-xs font-semibold text-burgundy hover:bg-burgundy hover:text-cream"
+                >
+                  <Eye className="h-3.5 w-3.5" />
+                  <span>Preview Assigned Template</span>
+                </button>
+              </div>
+            </div>
+          </div>
+        </section>
+      ) : (
+        <section className="grid gap-4">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h3 className="font-display text-xl text-burgundy">1. Select Storefront Template</h3>
+              <p className="text-xs text-ink-muted">Choose from eight professionally crafted, responsive construction-retail templates.</p>
+            </div>
+          </div>
 
-        <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+          <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
           {templates.map((tpl) => {
             const selected = tpl.id === templateId;
-            const disabled = !tpl.isActive && mode === 'owner';
+            const disabled = false;
             return (
               <div
                 key={tpl.id}
@@ -294,8 +345,9 @@ export function StorefrontStudioEditor({
               </div>
             );
           })}
-        </div>
-      </section>
+          </div>
+        </section>
+      )}
 
       {/* Color Theme & Custom Colors */}
       <section className="grid gap-4 rounded-card border border-line bg-card p-5 shadow-xs">

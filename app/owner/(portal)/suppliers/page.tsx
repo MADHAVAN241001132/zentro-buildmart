@@ -5,6 +5,8 @@ import { createSupabaseServerClient } from '@/lib/supabase/server';
 import { requireOwnerPermission } from '@/lib/services/owner';
 import { isFeatureEnabled } from '@/lib/services/entitlements';
 import { PdfExportTrigger } from '@/components/owner/pdf-export-trigger';
+import { EntityAvatar } from '@/components/ui/entity-avatar';
+import { getEntityAvatarsMap } from '@/lib/services/entity-avatars';
 import { formatINR } from '@/lib/money';
 import { createSupplierAction } from './actions';
 import { SupplierForm } from './supplier-form';
@@ -14,12 +16,13 @@ export const dynamic = 'force-dynamic';
 export default async function SuppliersPage() {
   const owner = await requireOwnerPermission('supplier_management');
   const supabase = await createSupabaseServerClient();
-  const [{ data: suppliers }, { data: invoices }, { data: payments }, hasPdf, hasReports] = await Promise.all([
+  const [{ data: suppliers }, { data: invoices }, { data: payments }, hasPdf, hasReports, avatarsMap] = await Promise.all([
     supabase.from('suppliers').select('id, name, phone, gstin, payment_terms_days, is_active').order('name'),
     supabase.from('supplier_invoices').select('supplier_id, amount_paise'),
     supabase.from('supplier_payments').select('supplier_id, amount_paise'),
     isFeatureEnabled(owner.storeId, 'pdf_exports'),
     isFeatureEnabled(owner.storeId, 'reports'),
+    getEntityAvatarsMap(owner.storeId),
   ]);
   const canPdfExport = hasPdf || hasReports;
   const owed = new Map<string, number>();
@@ -49,7 +52,12 @@ export default async function SuppliersPage() {
               <tbody className="divide-y divide-line">
                 {suppliers.map((s) => (
                   <tr key={s.id as string}>
-                    <td className="px-4 py-3 font-medium text-ink">{s.name as string}{s.is_active ? '' : <span className="ml-2 text-xs text-ink-muted">(inactive)</span>}</td>
+                    <td className="px-4 py-3 font-medium text-ink">
+                      <div className="flex items-center gap-2.5">
+                        <EntityAvatar name={s.name as string} imageUrl={avatarsMap[`supplier:${s.id as string}`]} size="sm" />
+                        <span>{s.name as string}{s.is_active ? '' : <span className="ml-2 text-xs text-ink-muted">(inactive)</span>}</span>
+                      </div>
+                    </td>
                     <td className="px-4 py-3 text-ink-muted">{(s.gstin as string | null) ?? '—'}</td>
                     <td className="px-4 py-3 text-ink-muted">{s.payment_terms_days as number} days</td>
                     <td className="px-4 py-3 font-medium text-ink">{formatINR(owed.get(s.id as string) ?? 0)}</td>

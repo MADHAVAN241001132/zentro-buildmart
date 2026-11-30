@@ -19,6 +19,7 @@ import {
   X,
 } from 'lucide-react';
 import { LanguageSwitcher } from '@/components/guest/language-switcher';
+import { StartNewSessionButton } from '@/components/guest/guest-session-manager';
 import { ZentroLogo } from '@/components/ui/zentro-logo';
 import { translate } from '@/lib/i18n/translate';
 import type { Locale } from '@/lib/i18n/locales';
@@ -188,6 +189,9 @@ export function SiteHeader({
           </nav>
 
           <div className="flex shrink-0 items-center gap-1 sm:gap-2">
+            <div className="hidden lg:block">
+              <StartNewSessionButton storeSlug={storeSlug} variant="pill" />
+            </div>
             {showTamilLanguage ? (
               <Suspense fallback={null}>
                 <LanguageSwitcher current={effectiveLocale} />
@@ -271,6 +275,9 @@ export function SiteHeader({
                   </Link>
                 );
               })}
+            </div>
+            <div className="mt-3 border-t border-line pt-3">
+              <StartNewSessionButton storeSlug={storeSlug} onAfterReset={() => setMoreOpen(false)} />
             </div>
           </div>
         </div>

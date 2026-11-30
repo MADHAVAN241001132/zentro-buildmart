@@ -19,9 +19,19 @@ type Row = {
   reorder_level: number;
   product_variants: {
     id: string; sku: string; label: string; cost_price_paise: number; sale_price_paise: number;
-    products: { name: string; status: string } | null;
+    products: {
+      name: string;
+      status: string;
+      product_images?: { public_url: string; is_primary: boolean; sort_order: number }[] | null;
+    } | null;
   } | null;
 };
+
+function pickProductImage(images?: { public_url: string; is_primary: boolean; sort_order: number }[] | null): string {
+  if (!images || images.length === 0) return '/placeholders/product-placeholder.svg';
+  const sorted = [...images].sort((a, b) => Number(b.is_primary) - Number(a.is_primary) || a.sort_order - b.sort_order);
+  return sorted[0]?.public_url || '/placeholders/product-placeholder.svg';
+}
 
 export default async function InventoryPage({ searchParams }: { searchParams: Promise<{ q?: string; low?: string }> }) {
   const owner = await requireOwnerPermission('inventory_management');
@@ -32,7 +42,7 @@ export default async function InventoryPage({ searchParams }: { searchParams: Pr
   const [{ data, error }, hasPdf, hasReports] = await Promise.all([
     supabase
       .from('inventory')
-      .select('variant_id, on_hand, reserved, damaged, incoming, reorder_level, product_variants(id, sku, label, cost_price_paise, sale_price_paise, products(name, status))')
+      .select('variant_id, on_hand, reserved, damaged, incoming, reorder_level, product_variants(id, sku, label, cost_price_paise, sale_price_paise, products(name, status, product_images(public_url, is_primary, sort_order)))')
       .eq('store_id', owner.storeId)
       .limit(1000),
     isFeatureEnabled(owner.storeId, 'pdf_exports'),
@@ -83,9 +93,18 @@ export default async function InventoryPage({ searchParams }: { searchParams: Pr
             return (
               <li key={r.variant_id} className="grid gap-4 rounded-card border border-line bg-card p-5">
                 <div className="flex flex-wrap items-start justify-between gap-3">
-                  <div>
-                    <p className="font-semibold text-ink">{r.product_variants?.products?.name} · {r.product_variants?.label}</p>
-                    <p className="text-xs text-ink-muted">SKU {r.product_variants?.sku}</p>
+                  <div className="flex min-w-0 items-center gap-3">
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    <img
+                      src={pickProductImage(r.product_variants?.products?.product_images)}
+                      alt={r.product_variants?.products?.name ?? 'Product'}
+                      loading="lazy"
+                      className="h-14 w-14 shrink-0 rounded-control border border-line bg-cream object-cover"
+                    />
+                    <div className="min-w-0">
+                      <p className="font-semibold text-ink">{r.product_variants?.products?.name} · {r.product_variants?.label}</p>
+                      <p className="text-xs text-ink-muted">SKU {r.product_variants?.sku}</p>
+                    </div>
                   </div>
                   <div className="flex flex-wrap gap-4 text-sm">
                     <span>On hand <strong>{r.on_hand}</strong></span>

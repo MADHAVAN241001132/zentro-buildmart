@@ -5,6 +5,8 @@ import { createSupabaseServerClient } from '@/lib/supabase/server';
 import { requireOwnerPermission } from '@/lib/services/owner';
 import { isFeatureEnabled } from '@/lib/services/entitlements';
 import { PdfExportTrigger } from '@/components/owner/pdf-export-trigger';
+import { EntityAvatar } from '@/components/ui/entity-avatar';
+import { getEntityAvatarsMap } from '@/lib/services/entity-avatars';
 import { formatINR } from '@/lib/money';
 import { summarise, type LedgerRow } from '@/lib/services/credit';
 import { CustomerForm } from './customer-forms';
@@ -20,11 +22,12 @@ export default async function CustomersPage({ searchParams }: { searchParams: Pr
   const supabase = await createSupabaseServerClient();
   let query = supabase.from('customers').select('id, full_name, mobile, is_credit_approved, credit_limit_paise').order('full_name').limit(500);
   if (q) query = query.or(`full_name.ilike.%${q}%,mobile.ilike.%${q}%`);
-  const [{ data: customers }, { data: ledger }, hasPdf, hasReports] = await Promise.all([
+  const [{ data: customers }, { data: ledger }, hasPdf, hasReports, avatarsMap] = await Promise.all([
     query,
     supabase.from('credit_ledger').select('id, customer_id, entry_type, amount_paise, due_on, note, created_at').limit(20000),
     isFeatureEnabled(owner.storeId, 'pdf_exports'),
     isFeatureEnabled(owner.storeId, 'reports'),
+    getEntityAvatarsMap(owner.storeId),
   ]);
   const canPdfExport = hasPdf || hasReports;
 
@@ -68,7 +71,12 @@ export default async function CustomersPage({ searchParams }: { searchParams: Pr
               <tbody className="divide-y divide-line">
                 {rows.map((c) => (
                   <tr key={c.id as string}>
-                    <td className="px-4 py-3 font-medium text-ink">{c.full_name as string}</td>
+                    <td className="px-4 py-3 font-medium text-ink">
+                      <div className="flex items-center gap-2.5">
+                        <EntityAvatar name={c.full_name as string} imageUrl={avatarsMap[`customer:${c.id as string}`]} size="sm" />
+                        <span>{c.full_name as string}</span>
+                      </div>
+                    </td>
                     <td className="px-4 py-3 text-ink-muted">{(c.mobile as string | null) ?? '—'}</td>
                     <td className="px-4 py-3 text-ink-muted">{c.is_credit_approved ? 'Approved' : 'Not approved'}</td>
                     <td className="px-4 py-3 text-ink-muted">{formatINR(c.credit_limit_paise as number)}</td>

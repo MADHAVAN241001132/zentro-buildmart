@@ -1,8 +1,10 @@
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
-import type { ReactNode } from 'react';
+import { Suspense, type ReactNode } from 'react';
 import { SiteHeader } from '@/components/guest/site-header';
+import { GuestSessionInitializer } from '@/components/guest/guest-session-manager';
 import { StoreFeatureSync } from '@/components/guest/store-feature-sync';
+import { BackButton } from '@/components/ui/back-button';
 import { getCartView } from '@/lib/services/cart';
 import { getStoreEnabledFeatures } from '@/lib/services/entitlements';
 import { readGuestSession } from '@/lib/services/guest';
@@ -38,6 +40,7 @@ export default async function StoreLayout({ children, params }: { children: Reac
       data-template={resolvedTheme.templateId}
       style={{ ...themeVars, ['--store-brand' as string]: store.brandColour }}
     >
+      <GuestSessionInitializer storeSlug={storeSlug} hasSession={Boolean(session)} />
       <StoreFeatureSync storeSlug={storeSlug} />
       <SiteHeader
         storeSlug={storeSlug}
@@ -59,7 +62,12 @@ export default async function StoreLayout({ children, params }: { children: Reac
         storeState={store.state}
         storePhone={store.phone}
       />
-      <main className="mx-auto w-full min-w-0 max-w-content px-4 pb-28 pt-6 sm:px-6 md:pb-16">{children}</main>
+      <main className="mx-auto w-full min-w-0 max-w-content px-4 pb-28 pt-6 sm:px-6 md:pb-16">
+        <Suspense fallback={null}>
+          <BackButton fallbackHref={`/store/${storeSlug}`} />
+        </Suspense>
+        {children}
+      </main>
       <footer className="border-t border-line bg-card">
         <div className="mx-auto flex max-w-content flex-col gap-4 px-4 py-8 text-sm text-ink-muted sm:px-6">
           <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">

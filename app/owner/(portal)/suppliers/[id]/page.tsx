@@ -5,6 +5,8 @@ import { StatusBadge } from '@/components/ui/status-badge';
 import { createSupabaseServerClient } from '@/lib/supabase/server';
 import { formatINR } from '@/lib/money';
 import { requireOwnerPermission } from '@/lib/services/owner';
+import { getEntityAvatarsMap } from '@/lib/services/entity-avatars';
+import { EntityAvatarField } from '@/components/owner/entity-avatar-field';
 import { updateSupplierAction } from '../actions';
 import { SupplierForm } from '../supplier-form';
 import { InvoiceForm, PaymentForm } from '../ledger-forms';
@@ -19,10 +21,11 @@ export default async function SupplierPage({ params }: { params: Promise<{ id: s
 
   const { data: s } = await supabase.from('suppliers').select('*').eq('id', id).eq('store_id', owner.storeId).maybeSingle();
   if (!s) notFound();
-  const [{ data: orders }, { data: invoices }, { data: payments }] = await Promise.all([
+  const [{ data: orders }, { data: invoices }, { data: payments }, avatarsMap] = await Promise.all([
     supabase.from('purchase_orders').select('id, po_number, status, total_paise, created_at').eq('supplier_id', id).order('created_at', { ascending: false }).limit(50),
     supabase.from('supplier_invoices').select('id, invoice_number, invoice_date, amount_paise').eq('supplier_id', id).order('invoice_date', { ascending: false }).limit(50),
     supabase.from('supplier_payments').select('id, amount_paise, method, reference, paid_on').eq('supplier_id', id).order('paid_on', { ascending: false }).limit(50),
+    getEntityAvatarsMap(owner.storeId),
   ]);
 
   const invoiced = (invoices ?? []).reduce((n, i) => n + Number(i.amount_paise), 0);
@@ -42,6 +45,12 @@ export default async function SupplierPage({ params }: { params: Promise<{ id: s
 
       {canManage ? (
         <>
+          <EntityAvatarField
+            entityType="supplier"
+            entityId={id}
+            name={s.name as string}
+            initialUrl={avatarsMap[`supplier:${id}`]}
+          />
           <section className="grid gap-3">
             <h2 className="font-display text-2xl text-burgundy">Edit supplier</h2>
             <SupplierForm

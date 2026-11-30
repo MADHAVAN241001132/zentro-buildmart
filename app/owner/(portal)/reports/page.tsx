@@ -80,12 +80,15 @@ export default async function OwnerReportsPage({ searchParams }: { searchParams:
   const summary = await reportSummary(owner.storeId, range);
 
   const exportLinks = (
-    <>
-      <PdfExportTrigger module="reports" label="Sales PDF" />
+    <div className="flex flex-wrap items-center gap-2">
+      <PdfExportTrigger module="reports" label="Business Overview PDF" />
+      <Link className={buttonClass('secondary')} href={`/owner/reports/export?type=orders&format=pdf&${exportQuery}`}>Orders PDF</Link>
       <Link className={buttonClass('secondary')} href={`/owner/reports/export?type=orders&format=xlsx&${exportQuery}`}>Orders Excel</Link>
+      <Link className={buttonClass('secondary')} href={`/owner/reports/export?type=products&format=pdf&${exportQuery}`}>Products PDF</Link>
       <Link className={buttonClass('secondary')} href={`/owner/reports/export?type=products&format=xlsx&${exportQuery}`}>Products Excel</Link>
+      <Link className={buttonClass('secondary')} href={`/owner/reports/export?type=trend&format=pdf&${exportQuery}`}>Trend PDF</Link>
       <Link className={buttonClass('secondary')} href={`/owner/reports/export?type=trend&format=xlsx&${exportQuery}`}>Trend Excel</Link>
-    </>
+    </div>
   );
 
   return (

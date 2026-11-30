@@ -5,6 +5,8 @@ import { StatusBadge } from '@/components/ui/status-badge';
 import { createSupabaseServerClient } from '@/lib/supabase/server';
 import { formatINR } from '@/lib/money';
 import { requireOwnerPermission } from '@/lib/services/owner';
+import { getEntityAvatarsMap } from '@/lib/services/entity-avatars';
+import { EntityAvatarField } from '@/components/owner/entity-avatar-field';
 import { summarise, withRunningBalance, type LedgerRow } from '@/lib/services/credit';
 import { updateCustomerAction } from '../actions';
 import { CreditEntryForm, CustomerForm } from '../customer-forms';
@@ -19,10 +21,11 @@ export default async function CustomerPage({ params }: { params: Promise<{ id: s
 
   const { data: c } = await supabase.from('customers').select('*').eq('id', id).eq('store_id', owner.storeId).maybeSingle();
   if (!c) notFound();
-  const [{ data: entries }, { data: orders }, { data: quotes }] = await Promise.all([
+  const [{ data: entries }, { data: orders }, { data: quotes }, avatarsMap] = await Promise.all([
     supabase.from('credit_ledger').select('id, entry_type, amount_paise, due_on, note, created_at').eq('customer_id', id).order('created_at', { ascending: true }).limit(1000),
     supabase.from('orders').select('id, order_number, total_paise, payment_status, order_status, created_at').eq('customer_id', id).order('created_at', { ascending: false }).limit(50),
     supabase.from('quotations').select('id, quotation_number, status, total_paise, valid_until, created_at').eq('customer_id', id).order('created_at', { ascending: false }).limit(50),
+    getEntityAvatarsMap(owner.storeId),
   ]);
 
   const rows: LedgerRow[] = (entries ?? []).map((e) => ({
@@ -47,6 +50,15 @@ export default async function CustomerPage({ params }: { params: Promise<{ id: s
         description={[c.mobile as string | null, c.email as string | null, c.gstin ? `GSTIN ${c.gstin as string}` : null].filter(Boolean).join(' · ') || 'No contact details yet'}
         actions={<Link href={`/owner/customers/${id}/statement`} className="rounded-control border border-line px-4 py-2 text-sm hover:bg-cream">Statement</Link>}
       />
+
+      {canManage ? (
+        <EntityAvatarField
+          entityType="customer"
+          entityId={id}
+          name={c.full_name as string}
+          initialUrl={avatarsMap[`customer:${id}`]}
+        />
+      ) : null}
 
       <section className="grid gap-2 rounded-card border border-line bg-card p-5 md:grid-cols-4">
         <div><p className="text-xs uppercase text-ink-muted">Outstanding</p><p className="font-display text-2xl text-burgundy">{formatINR(summary.balancePaise)}</p></div>

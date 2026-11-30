@@ -3,6 +3,7 @@
 import { requireOwnerPermission } from '@/lib/services/owner';
 import {
   discardStoreAppearanceDraft,
+  getStoreAppearance,
   publishStoreAppearance,
   resetStoreAppearanceToDefault,
   restoreStoreAppearanceVersion,
@@ -12,12 +13,25 @@ import type { AppearanceActionInput } from '@/components/studio/storefront-studi
 
 export async function ownerSaveAppearanceDraftAction(input: AppearanceActionInput) {
   const owner = await requireOwnerPermission('store_settings');
-  return saveStoreAppearanceDraft(owner.storeId, input, owner.userId, { isAdmin: false });
+  const current = await getStoreAppearance(owner.storeId);
+  return saveStoreAppearanceDraft(
+    owner.storeId,
+    { ...input, templateId: current.templateId },
+    owner.userId,
+    { isAdmin: false },
+  );
 }
 
 export async function ownerPublishAppearanceAction(input: AppearanceActionInput) {
   const owner = await requireOwnerPermission('store_settings');
-  return publishStoreAppearance(owner.storeId, input, owner.userId, owner.email ?? null, { isAdmin: false });
+  const current = await getStoreAppearance(owner.storeId);
+  return publishStoreAppearance(
+    owner.storeId,
+    { ...input, templateId: current.templateId },
+    owner.userId,
+    owner.email ?? null,
+    { isAdmin: false },
+  );
 }
 
 export async function ownerDiscardAppearanceDraftAction() {
@@ -32,5 +46,20 @@ export async function ownerRestoreAppearanceVersionAction(historyId: string) {
 
 export async function ownerResetAppearanceAction() {
   const owner = await requireOwnerPermission('store_settings');
-  return resetStoreAppearanceToDefault(owner.storeId, owner.userId, owner.email ?? null, { isAdmin: false });
+  const current = await getStoreAppearance(owner.storeId);
+  if (current.templateId === 'royal_heritage') {
+    return resetStoreAppearanceToDefault(owner.storeId, owner.userId, owner.email ?? null, { isAdmin: false });
+  }
+  return publishStoreAppearance(
+    owner.storeId,
+    {
+      templateId: current.templateId,
+      paletteId: current.paletteId,
+      customColors: null,
+      scope: 'guest_only',
+    },
+    owner.userId,
+    owner.email ?? null,
+    { isAdmin: false },
+  );
 }

@@ -2,9 +2,10 @@
 
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
-import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { Suspense, useEffect, useRef, useState, type ReactNode } from 'react';
 import { ChevronDown, KeyRound, LogOut, Menu, Settings, User, X } from 'lucide-react';
 import { ZentroLogo } from '@/components/ui/zentro-logo';
+import { BackButton } from '@/components/ui/back-button';
 
 export interface PortalNavGroup {
   heading?: string;
@@ -240,7 +241,12 @@ export function PortalShell({
           </div>
         ) : null}
 
-        <div className="min-w-0 flex-1 px-4 py-5 sm:px-6 md:px-8 lg:py-8 xl:px-10">{children}</div>
+        <div className="min-w-0 flex-1 px-4 py-5 sm:px-6 md:px-8 lg:py-8 xl:px-10">
+          <Suspense fallback={null}>
+            <BackButton />
+          </Suspense>
+          {children}
+        </div>
       </div>
     </div>
   );

@@ -17,7 +17,7 @@ export function CartCouponForm({ storeSlug, appliedCode }: { storeSlug: string; 
 
   return (
     <div className="grid gap-2 border-t border-line pt-4 text-sm">
-      <form action={formAction} className="flex gap-2" noValidate>
+      <form action={formAction} className="flex flex-col gap-2 sm:flex-row" noValidate>
         <label className="sr-only" htmlFor="coupon-code">{t('coupon.label')}</label>
         <input
           id="coupon-code"
@@ -27,12 +27,12 @@ export function CartCouponForm({ storeSlug, appliedCode }: { storeSlug: string; 
           autoCapitalize="characters"
           autoComplete="off"
           placeholder={t('coupon.placeholder')}
-          className="min-w-0 flex-1 rounded-control border border-line bg-cream px-3 py-2 uppercase"
+          className="w-full min-w-0 flex-1 rounded-control border border-line bg-cream px-3 py-2 uppercase"
         />
         <button
           type="submit"
           disabled={pending}
-          className="rounded-control border border-burgundy px-4 py-2 font-semibold text-burgundy disabled:opacity-60"
+          className="w-full shrink-0 rounded-control border border-burgundy px-4 py-2 font-semibold text-burgundy disabled:opacity-60 sm:w-auto"
         >
           {pending ? t('coupon.checking') : t('common.apply')}
         </button>
