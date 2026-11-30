@@ -32,11 +32,11 @@ export function CouponForm({
   }
 
   return (
-    <section className="grid gap-3 rounded-card border border-line bg-card p-5">
+    <section className="grid min-w-0 gap-3 rounded-card border border-line bg-card p-4 sm:p-5">
       <h2 className="font-display text-lg text-burgundy">Coupon</h2>
-      <form action={action} className="flex flex-wrap items-end gap-2" noValidate>
+      <form action={action} className="grid gap-2 sm:flex sm:flex-wrap sm:items-end" noValidate>
         <input type="hidden" name="billId" value={billId} />
-        <label className="grid gap-1 text-sm">
+        <label className="grid min-w-0 gap-1 text-sm">
           Coupon code
           <input
             name="code"
@@ -45,10 +45,10 @@ export function CouponForm({
             autoCapitalize="characters"
             autoComplete="off"
             placeholder="e.g. DIWALI10"
-            className={`${FIELD} w-56 uppercase`}
+            className={`${FIELD} w-full min-w-0 uppercase sm:w-56`}
           />
         </label>
-        <Button type="submit" variant="secondary" disabled={pending}>
+        <Button type="submit" variant="secondary" disabled={pending} className="w-full sm:w-auto">
           {pending ? 'Checking…' : 'Apply coupon'}
         </Button>
       </form>

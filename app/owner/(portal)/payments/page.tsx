@@ -93,51 +93,98 @@ export default async function OwnerPaymentsPage({ searchParams }: { searchParams
       const page = await ownerPayments(storeId, q, tab === 'online' ? 'online' : 'cash');
       total = page.total;
       body = page.rows.length === 0 ? <Empty>No payments match these filters.</Empty> : (
-        <div className="overflow-x-auto rounded-card border border-line bg-card">
-          <table className="w-full text-sm">
-            <thead className="text-left text-xs uppercase tracking-wide text-ink-muted">
-              <tr><th className="px-4 py-3">Created</th><th className="px-4 py-3">Order</th><th className="px-4 py-3">Amount</th><th className="px-4 py-3">Status</th><th className="px-4 py-3">Provider reference</th><th className="px-4 py-3">Paid</th></tr>
-            </thead>
-            <tbody>
-              {page.rows.map((r) => (
-                <tr key={r.id} className="border-t border-line">
-                  <td className="px-4 py-3">{when(r.createdAt)}</td>
-                  <td className="px-4 py-3 font-medium">{r.orderNumber || '—'}</td>
-                  <td className="px-4 py-3">{formatINR(r.amountPaise)}</td>
-                  <td className="px-4 py-3"><StatusBadge status={r.status} /></td>
-                  <td className="px-4 py-3 font-mono text-xs">{r.providerPaymentId ?? '—'}</td>
-                  <td className="px-4 py-3">{when(r.paidAt)}{r.failureReason ? <span className="block text-xs text-ink-muted">{r.failureReason}</span> : null}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
+        <>
+          <ul className="grid gap-3 md:hidden">
+            {page.rows.map((r) => (
+              <li key={r.id} className="grid gap-2.5 rounded-card border border-line bg-card p-4 text-sm shadow-xs">
+                <div className="flex items-start justify-between gap-2">
+                  <div className="min-w-0">
+                    <p className="font-semibold text-ink">{r.orderNumber || '—'}</p>
+                    <p className="text-xs text-ink-muted">{when(r.createdAt)}</p>
+                  </div>
+                  <span className="shrink-0 font-semibold tabular-nums text-burgundy">{formatINR(r.amountPaise)}</span>
+                </div>
+                <div className="flex flex-wrap items-center gap-2 border-t border-line pt-2.5">
+                  <StatusBadge status={r.status} />
+                  {r.providerPaymentId ? <span className="font-mono text-xs text-ink-muted [overflow-wrap:anywhere]">{r.providerPaymentId}</span> : null}
+                </div>
+                {(r.paidAt || r.failureReason) && (
+                  <p className="text-xs text-ink-muted">
+                    {r.paidAt ? `Paid: ${when(r.paidAt)}` : ''}
+                    {r.failureReason ? ` · ${r.failureReason}` : ''}
+                  </p>
+                )}
+              </li>
+            ))}
+          </ul>
+          <div className="hidden overflow-x-auto rounded-card border border-line bg-card md:block">
+            <table className="w-full text-sm">
+              <thead className="text-left text-xs uppercase tracking-wide text-ink-muted">
+                <tr><th className="px-4 py-3">Created</th><th className="px-4 py-3">Order</th><th className="px-4 py-3">Amount</th><th className="px-4 py-3">Status</th><th className="px-4 py-3">Provider reference</th><th className="px-4 py-3">Paid</th></tr>
+              </thead>
+              <tbody>
+                {page.rows.map((r) => (
+                  <tr key={r.id} className="border-t border-line">
+                    <td className="px-4 py-3">{when(r.createdAt)}</td>
+                    <td className="px-4 py-3 font-medium">{r.orderNumber || '—'}</td>
+                    <td className="px-4 py-3">{formatINR(r.amountPaise)}</td>
+                    <td className="px-4 py-3"><StatusBadge status={r.status} /></td>
+                    <td className="px-4 py-3 font-mono text-xs">{r.providerPaymentId ?? '—'}</td>
+                    <td className="px-4 py-3">{when(r.paidAt)}{r.failureReason ? <span className="block text-xs text-ink-muted">{r.failureReason}</span> : null}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </>
       );
     } else if (tab === 'init') {
       const page = await ownerInitialisations(storeId, q);
       total = page.total;
       body = page.rows.length === 0 ? <Empty>No failed or uncertain payment starts match these filters.</Empty> : (
-        <div className="overflow-x-auto rounded-card border border-line bg-card">
-          <table className="w-full text-sm">
-            <thead className="text-left text-xs uppercase tracking-wide text-ink-muted">
-              <tr><th className="px-4 py-3">Started</th><th className="px-4 py-3">Order</th><th className="px-4 py-3">Expected</th><th className="px-4 py-3">Status</th><th className="px-4 py-3">Attempts</th><th className="px-4 py-3">Reconciliation</th></tr>
-            </thead>
-            <tbody>
-              {page.rows.map((r) => (
-                <tr key={r.id} className="border-t border-line">
-                  <td className="px-4 py-3">{when(r.createdAt)}</td>
-                  <td className="px-4 py-3 font-medium">{r.orderNumber || '—'}</td>
-                  <td className="px-4 py-3">{formatINR(r.expectedPaise)}</td>
-                  <td className="px-4 py-3"><StatusBadge status={r.status} /></td>
-                  <td className="px-4 py-3">{r.attempts}</td>
-                  <td className="px-4 py-3 text-xs">
-                    {r.reconciliationStatus === 'resolved' ? `Resolved ${when(r.reconciledAt)}` : 'Waiting for the platform team. Do not pay again; the order is still reserved.'}
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
+        <>
+          <ul className="grid gap-3 md:hidden">
+            {page.rows.map((r) => (
+              <li key={r.id} className="grid gap-2 rounded-card border border-line bg-card p-4 text-sm shadow-xs">
+                <div className="flex items-start justify-between gap-2">
+                  <div className="min-w-0">
+                    <p className="font-semibold text-ink">{r.orderNumber || '—'}</p>
+                    <p className="text-xs text-ink-muted">{when(r.createdAt)}</p>
+                  </div>
+                  <span className="shrink-0 font-semibold tabular-nums text-burgundy">{formatINR(r.expectedPaise)}</span>
+                </div>
+                <div className="flex flex-wrap items-center gap-2 border-t border-line pt-2">
+                  <StatusBadge status={r.status} />
+                  <span className="text-xs text-ink-muted">Attempts: {r.attempts}</span>
+                </div>
+                <p className="text-xs text-ink-muted">
+                  {r.reconciliationStatus === 'resolved' ? `Resolved ${when(r.reconciledAt)}` : 'Waiting for the platform team. Do not pay again; the order is still reserved.'}
+                </p>
+              </li>
+            ))}
+          </ul>
+          <div className="hidden overflow-x-auto rounded-card border border-line bg-card md:block">
+            <table className="w-full text-sm">
+              <thead className="text-left text-xs uppercase tracking-wide text-ink-muted">
+                <tr><th className="px-4 py-3">Started</th><th className="px-4 py-3">Order</th><th className="px-4 py-3">Expected</th><th className="px-4 py-3">Status</th><th className="px-4 py-3">Attempts</th><th className="px-4 py-3">Reconciliation</th></tr>
+              </thead>
+              <tbody>
+                {page.rows.map((r) => (
+                  <tr key={r.id} className="border-t border-line">
+                    <td className="px-4 py-3">{when(r.createdAt)}</td>
+                    <td className="px-4 py-3 font-medium">{r.orderNumber || '—'}</td>
+                    <td className="px-4 py-3">{formatINR(r.expectedPaise)}</td>
+                    <td className="px-4 py-3"><StatusBadge status={r.status} /></td>
+                    <td className="px-4 py-3">{r.attempts}</td>
+                    <td className="px-4 py-3 text-xs">
+                      {r.reconciliationStatus === 'resolved' ? `Resolved ${when(r.reconciledAt)}` : 'Waiting for the platform team. Do not pay again; the order is still reserved.'}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </>
       );
     } else if (tab === 'late') {
       const page = await ownerLatePayments(storeId, q);
@@ -161,25 +208,50 @@ export default async function OwnerPaymentsPage({ searchParams }: { searchParams
       const page = await ownerLateRefunds(storeId, q);
       total = page.total;
       body = page.rows.length === 0 ? <Empty>No late-payment refunds match these filters.</Empty> : (
-        <div className="overflow-x-auto rounded-card border border-line bg-card">
-          <table className="w-full text-sm">
-            <thead className="text-left text-xs uppercase tracking-wide text-ink-muted">
-              <tr><th className="px-4 py-3">Created</th><th className="px-4 py-3">Order</th><th className="px-4 py-3">Amount</th><th className="px-4 py-3">Status</th><th className="px-4 py-3">Gateway</th><th className="px-4 py-3">Processed</th></tr>
-            </thead>
-            <tbody>
-              {page.rows.map((r) => (
-                <tr key={r.id} className="border-t border-line">
-                  <td className="px-4 py-3">{when(r.createdAt)}</td>
-                  <td className="px-4 py-3 font-medium">{r.orderNumber}</td>
-                  <td className="px-4 py-3">{formatINR(r.amountPaise)}</td>
-                  <td className="px-4 py-3"><StatusBadge status={r.status} /></td>
-                  <td className="px-4 py-3 text-xs">{r.gatewayState}{r.failureReason ? <span className="block text-ink-muted">{r.failureReason}</span> : null}</td>
-                  <td className="px-4 py-3">{when(r.processedAt)}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
+        <>
+          <ul className="grid gap-3 md:hidden">
+            {page.rows.map((r) => (
+              <li key={r.id} className="grid gap-2 rounded-card border border-line bg-card p-4 text-sm shadow-xs">
+                <div className="flex items-start justify-between gap-2">
+                  <div className="min-w-0">
+                    <p className="font-semibold text-ink">{r.orderNumber}</p>
+                    <p className="text-xs text-ink-muted">{when(r.createdAt)}</p>
+                  </div>
+                  <span className="shrink-0 font-semibold tabular-nums text-burgundy">{formatINR(r.amountPaise)}</span>
+                </div>
+                <div className="flex flex-wrap items-center gap-2 border-t border-line pt-2">
+                  <StatusBadge status={r.status} />
+                  <span className="text-xs text-ink-muted">{r.gatewayState}</span>
+                </div>
+                {(r.processedAt || r.failureReason) && (
+                  <p className="text-xs text-ink-muted">
+                    {r.processedAt ? `Processed: ${when(r.processedAt)}` : ''}
+                    {r.failureReason ? ` · ${r.failureReason}` : ''}
+                  </p>
+                )}
+              </li>
+            ))}
+          </ul>
+          <div className="hidden overflow-x-auto rounded-card border border-line bg-card md:block">
+            <table className="w-full text-sm">
+              <thead className="text-left text-xs uppercase tracking-wide text-ink-muted">
+                <tr><th className="px-4 py-3">Created</th><th className="px-4 py-3">Order</th><th className="px-4 py-3">Amount</th><th className="px-4 py-3">Status</th><th className="px-4 py-3">Gateway</th><th className="px-4 py-3">Processed</th></tr>
+              </thead>
+              <tbody>
+                {page.rows.map((r) => (
+                  <tr key={r.id} className="border-t border-line">
+                    <td className="px-4 py-3">{when(r.createdAt)}</td>
+                    <td className="px-4 py-3 font-medium">{r.orderNumber}</td>
+                    <td className="px-4 py-3">{formatINR(r.amountPaise)}</td>
+                    <td className="px-4 py-3"><StatusBadge status={r.status} /></td>
+                    <td className="px-4 py-3 text-xs">{r.gatewayState}{r.failureReason ? <span className="block text-ink-muted">{r.failureReason}</span> : null}</td>
+                    <td className="px-4 py-3">{when(r.processedAt)}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </>
       );
     }
   } catch (error) {
@@ -222,20 +294,20 @@ export default async function OwnerPaymentsPage({ searchParams }: { searchParams
         ))}
       </nav>
 
-      <form method="get" className="grid gap-3 rounded-card border border-line bg-card p-4 md:grid-cols-[2fr_1fr_1fr_1fr_auto]">
+      <form method="get" className="grid grid-cols-1 gap-3 rounded-card border border-line bg-card p-4 sm:grid-cols-2 lg:grid-cols-[2fr_1fr_1fr_1fr_auto]">
         <input type="hidden" name="tab" value={tab} />
-        <label className="grid gap-1 text-xs"><span className="font-semibold text-ink-muted">Order number</span>
-          <input name="q" defaultValue={q.q} maxLength={40} placeholder="e.g. ZB-1001" className="rounded-control border border-line px-2 py-1.5 text-sm" /></label>
-        <label className="grid gap-1 text-xs"><span className="font-semibold text-ink-muted">Status</span>
-          <select name="status" defaultValue={q.status ?? ''} className="rounded-control border border-line px-2 py-1.5 text-sm">
+        <label className="grid min-w-0 gap-1 text-xs sm:col-span-2 lg:col-span-1"><span className="font-semibold text-ink-muted">Order number</span>
+          <input name="q" defaultValue={q.q} maxLength={40} placeholder="e.g. ZB-1001" className="w-full min-w-0 rounded-control border border-line bg-cream px-3 py-2 text-sm" /></label>
+        <label className="grid min-w-0 gap-1 text-xs"><span className="font-semibold text-ink-muted">Status</span>
+          <select name="status" defaultValue={q.status ?? ''} className="w-full min-w-0 rounded-control border border-line bg-cream px-3 py-2 text-sm">
             <option value="">All</option>
             {allowed.map((s) => <option key={s} value={s}>{s.replaceAll('_', ' ')}</option>)}
           </select></label>
-        <label className="grid gap-1 text-xs"><span className="font-semibold text-ink-muted">From</span>
-          <input type="date" name="from" defaultValue={q.from} className="rounded-control border border-line px-2 py-1.5 text-sm" /></label>
-        <label className="grid gap-1 text-xs"><span className="font-semibold text-ink-muted">To</span>
-          <input type="date" name="to" defaultValue={q.to} className="rounded-control border border-line px-2 py-1.5 text-sm" /></label>
-        <button className="self-end rounded-control bg-burgundy px-4 py-2 text-sm font-semibold text-cream">Apply</button>
+        <label className="grid min-w-0 gap-1 text-xs"><span className="font-semibold text-ink-muted">From</span>
+          <input type="date" name="from" defaultValue={q.from} className="w-full min-w-0 rounded-control border border-line bg-cream px-3 py-2 text-sm" /></label>
+        <label className="grid min-w-0 gap-1 text-xs"><span className="font-semibold text-ink-muted">To</span>
+          <input type="date" name="to" defaultValue={q.to} className="w-full min-w-0 rounded-control border border-line bg-cream px-3 py-2 text-sm" /></label>
+        <button className="min-h-[40px] w-full self-end rounded-control bg-burgundy px-4 py-2 text-sm font-semibold text-cream sm:col-span-2 lg:col-span-1 lg:w-auto">Apply</button>
       </form>
 
       {body}

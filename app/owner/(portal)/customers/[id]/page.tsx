@@ -95,25 +95,44 @@ export default async function CustomerPage({ params }: { params: Promise<{ id: s
       <section className="grid gap-3">
         <h2 className="font-display text-2xl text-burgundy">Transactions</h2>
         {running.length === 0 ? <p className="text-sm text-ink-muted">No credit transactions yet.</p> : (
-          <div className="overflow-x-auto rounded-card border border-line bg-card">
-            <table className="min-w-full text-sm">
-              <thead className="bg-cream text-left text-xs uppercase tracking-wide text-ink-muted">
-                <tr><th className="px-4 py-3">Date</th><th className="px-4 py-3">Type</th><th className="px-4 py-3">Due</th><th className="px-4 py-3">Amount</th><th className="px-4 py-3">Balance</th><th className="px-4 py-3">Note</th></tr>
-              </thead>
-              <tbody className="divide-y divide-line">
-                {running.map((r) => (
-                  <tr key={r.id}>
-                    <td className="px-4 py-3 text-ink-muted">{new Date(r.createdAt).toLocaleDateString('en-IN')}</td>
-                    <td className="px-4 py-3 capitalize">{r.entryType}</td>
-                    <td className="px-4 py-3 text-ink-muted">{r.dueOn ?? '—'}</td>
-                    <td className={`px-4 py-3 ${r.amountPaise < 0 ? 'text-success' : 'text-ink'}`}>{formatINR(r.amountPaise)}</td>
-                    <td className="px-4 py-3 font-medium text-ink">{formatINR(r.runningPaise)}</td>
-                    <td className="px-4 py-3 text-ink-muted">{r.note ?? ''}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
+          <>
+            <ul className="grid gap-2.5 md:hidden">
+              {running.map((r) => (
+                <li key={r.id} className="grid gap-2 rounded-card border border-line bg-card p-3.5 text-sm shadow-xs">
+                  <div className="flex items-start justify-between gap-2">
+                    <div>
+                      <p className="font-semibold capitalize text-ink">{r.entryType}</p>
+                      <p className="text-xs text-ink-muted">{new Date(r.createdAt).toLocaleDateString('en-IN')}{r.dueOn ? ` · Due ${r.dueOn}` : ''}</p>
+                    </div>
+                    <div className="text-right">
+                      <p className={`font-semibold tabular-nums ${r.amountPaise < 0 ? 'text-success' : 'text-ink'}`}>{formatINR(r.amountPaise)}</p>
+                      <p className="text-xs text-ink-muted">Bal {formatINR(r.runningPaise)}</p>
+                    </div>
+                  </div>
+                  {r.note ? <p className="text-xs text-ink-muted">{r.note}</p> : null}
+                </li>
+              ))}
+            </ul>
+            <div className="hidden overflow-x-auto rounded-card border border-line bg-card md:block">
+              <table className="min-w-full text-sm">
+                <thead className="bg-cream text-left text-xs uppercase tracking-wide text-ink-muted">
+                  <tr><th className="px-4 py-3">Date</th><th className="px-4 py-3">Type</th><th className="px-4 py-3">Due</th><th className="px-4 py-3">Amount</th><th className="px-4 py-3">Balance</th><th className="px-4 py-3">Note</th></tr>
+                </thead>
+                <tbody className="divide-y divide-line">
+                  {running.map((r) => (
+                    <tr key={r.id}>
+                      <td className="px-4 py-3 text-ink-muted">{new Date(r.createdAt).toLocaleDateString('en-IN')}</td>
+                      <td className="px-4 py-3 capitalize">{r.entryType}</td>
+                      <td className="px-4 py-3 text-ink-muted">{r.dueOn ?? '—'}</td>
+                      <td className={`px-4 py-3 ${r.amountPaise < 0 ? 'text-success' : 'text-ink'}`}>{formatINR(r.amountPaise)}</td>
+                      <td className="px-4 py-3 font-medium text-ink">{formatINR(r.runningPaise)}</td>
+                      <td className="px-4 py-3 text-ink-muted">{r.note ?? ''}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </>
         )}
       </section>
 

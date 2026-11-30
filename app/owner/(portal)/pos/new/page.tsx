@@ -36,18 +36,18 @@ export default async function NewBillPage({
       />
       <ScanForm billId="new" />
 
-      <form method="get" className="flex flex-wrap gap-2">
+      <form method="get" className="grid grid-cols-1 gap-2 sm:flex sm:flex-wrap sm:items-center">
         <input
           name="q"
           defaultValue={q}
           placeholder="Search by product name, SKU or variant"
-          className="min-w-[200px] flex-1 rounded-control border border-line bg-card px-3 py-2 text-sm"
+          className="w-full min-w-0 rounded-control border border-line bg-card px-3 py-2 text-sm sm:flex-1"
         />
         <select
           name="category"
           defaultValue={categoryId}
           aria-label="Filter by category"
-          className="rounded-control border border-line bg-card px-3 py-2 text-sm"
+          className="w-full min-w-0 rounded-control border border-line bg-card px-3 py-2 text-sm sm:w-auto"
         >
           <option value="">All categories</option>
           {(categories ?? []).map((c) => (
@@ -56,12 +56,14 @@ export default async function NewBillPage({
             </option>
           ))}
         </select>
-        <Button type="submit" variant="secondary">Filter</Button>
-        {q || categoryId ? (
-          <Link href="/owner/pos/new" className="inline-flex items-center rounded-control border border-line px-3 py-2 text-sm text-ink-muted hover:bg-cream">
-            Reset
-          </Link>
-        ) : null}
+        <div className="flex flex-wrap gap-2">
+          <Button type="submit" variant="secondary" className="flex-1 sm:flex-none">Filter</Button>
+          {q || categoryId ? (
+            <Link href="/owner/pos/new" className="inline-flex items-center justify-center rounded-control border border-line px-3 py-2 text-sm text-ink-muted hover:bg-cream">
+              Reset
+            </Link>
+          ) : null}
+        </div>
       </form>
 
       {sp.error ? <p role="alert" className="text-sm text-danger">{sp.error}</p> : null}

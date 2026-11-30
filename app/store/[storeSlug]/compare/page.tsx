@@ -85,7 +85,44 @@ export default async function ComparePage({
             </p>
           </form>
 
-          <div className="overflow-x-auto rounded-card border border-line bg-card">
+          {/* Mobile stacked comparison cards */}
+          <ul className="grid gap-4 md:hidden">
+            {products.map((p, pIdx) => (
+              <li key={p.id} className="grid gap-3 rounded-card border border-line bg-card p-4 shadow-xs">
+                <div className="flex items-start gap-3">
+                  <div className="w-20 shrink-0">
+                    <ProductImage src={p.imageUrl} alt={p.name} category={p.categoryName} />
+                  </div>
+                  <div className="min-w-0 flex-1">
+                    <Link href={`/store/${storeSlug}/product/${p.slug}`} className="font-display text-base text-ink hover:text-burgundy [overflow-wrap:anywhere]">{p.name}</Link>
+                    <div className="mt-2 flex flex-wrap items-center gap-3">
+                      <label className="flex items-center gap-1.5 text-xs font-semibold text-ink-muted">
+                        <input type="checkbox" form={bulkId} name="selected" value={p.id} disabled={!p.defaultVariant || !p.inStock} />
+                        Select for cart
+                      </label>
+                      <form action={listPageAction}>
+                        <input type="hidden" name="storeSlug" value={storeSlug} />
+                        <input type="hidden" name="returnTo" value={returnTo} />
+                        <input type="hidden" name="productId" value={p.id} />
+                        <button type="submit" name="intent" value="compare-remove" className="text-xs font-semibold text-burgundy underline">Remove</button>
+                      </form>
+                    </div>
+                  </div>
+                </div>
+                <dl className="grid grid-cols-2 gap-x-3 gap-y-2 border-t border-line pt-3 text-xs">
+                  {rows.map((row) => (
+                    <div key={row.key} className={row.differs ? 'rounded bg-gold/15 px-2 py-1' : 'px-1 py-0.5'}>
+                      <dt className="text-ink-muted">{row.label}</dt>
+                      <dd className="font-medium text-ink">{display(row, row.values[pIdx] ?? null)}</dd>
+                    </div>
+                  ))}
+                </dl>
+              </li>
+            ))}
+          </ul>
+
+          {/* Desktop side-by-side table */}
+          <div className="hidden overflow-x-auto rounded-card border border-line bg-card md:block">
             <table className="min-w-full border-separate border-spacing-0 text-sm">
               <caption className="sr-only">Side-by-side comparison of selected products</caption>
               <thead>

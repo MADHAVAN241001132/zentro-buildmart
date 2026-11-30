@@ -38,14 +38,14 @@ export default async function ProvisioningPage({ searchParams }: { searchParams:
         title="Account provisioning"
         description="Requests for owner, manager and staff accounts. Reviewing a request never deletes an Auth account and never shows a password."
       />
-      <form className="flex flex-wrap items-end gap-3" method="get">
-        <label className="grid gap-1 text-xs text-ink-muted">
+      <form className="grid grid-cols-1 gap-3 rounded-card border border-line bg-card p-4 sm:grid-cols-2 md:flex md:flex-wrap md:items-end" method="get">
+        <label className="grid min-w-0 gap-1 text-xs text-ink-muted">
           Search by email
-          <input name="q" defaultValue={query} className="rounded-input border border-line bg-card px-3 py-2 text-sm text-ink" />
+          <input name="q" defaultValue={query} className="w-full min-w-0 rounded-input border border-line bg-cream px-3 py-2 text-sm text-ink" />
         </label>
-        <label className="grid gap-1 text-xs text-ink-muted">
+        <label className="grid min-w-0 gap-1 text-xs text-ink-muted">
           Status
-          <select name="status" defaultValue={status ?? ''} className="rounded-input border border-line bg-card px-3 py-2 text-sm text-ink">
+          <select name="status" defaultValue={status ?? ''} className="w-full min-w-0 rounded-input border border-line bg-cream px-3 py-2 text-sm text-ink">
             <option value="">All</option>
             {STATES.map((s) => (
               <option key={s} value={s}>
@@ -54,7 +54,7 @@ export default async function ProvisioningPage({ searchParams }: { searchParams:
             ))}
           </select>
         </label>
-        <button type="submit" className="rounded-input bg-burgundy px-4 py-2 text-sm text-cream">Filter</button>
+        <button type="submit" className="min-h-[40px] w-full rounded-input bg-burgundy px-4 py-2 text-sm text-cream sm:col-span-2 md:w-auto">Filter</button>
       </form>
 
       {error ? (
@@ -62,34 +62,54 @@ export default async function ProvisioningPage({ searchParams }: { searchParams:
       ) : !rows || rows.length === 0 ? (
         <EmptyState title="No requests" body="Requests appear here when an account is created or needs review." />
       ) : (
-        <div className="overflow-x-auto rounded-card border border-line bg-card">
-          <table className="min-w-full text-sm">
-            <thead className="bg-cream text-left text-xs uppercase tracking-wide text-ink-muted">
-              <tr>
-                <th className="px-4 py-3">Email</th>
-                <th className="px-4 py-3">Role</th>
-                <th className="px-4 py-3">Store</th>
-                <th className="px-4 py-3">Status</th>
-                <th className="px-4 py-3">Attempts</th>
-                <th className="px-4 py-3">Updated</th>
-                <th className="px-4 py-3"></th>
-              </tr>
-            </thead>
-            <tbody>
-              {rows.map((r) => (
-                <tr key={r.id} className="border-t border-line">
-                  <td className="px-4 py-3">{r.email}</td>
-                  <td className="px-4 py-3">{r.role}</td>
-                  <td className="px-4 py-3">{(r.stores as unknown as { name: string } | null)?.name ?? '—'}</td>
-                  <td className="px-4 py-3">{r.status}{r.reconciliation_reason ? ` (${r.reconciliation_reason})` : ''}</td>
-                  <td className="px-4 py-3">{r.attempts}</td>
-                  <td className="px-4 py-3">{new Date(r.updated_at as string).toLocaleString('en-IN')}</td>
-                  <td className="px-4 py-3"><a className="text-burgundy underline" href={`?id=${r.id}`}>Details</a></td>
+        <>
+          <ul className="grid gap-3 md:hidden">
+            {rows.map((r) => (
+              <li key={r.id} className="grid gap-2.5 rounded-card border border-line bg-card p-4 text-sm shadow-xs">
+                <div className="flex items-start justify-between gap-2">
+                  <div className="min-w-0">
+                    <p className="font-semibold text-ink [overflow-wrap:anywhere]">{r.email}</p>
+                    <p className="text-xs text-ink-muted">{(r.stores as unknown as { name: string } | null)?.name ?? '—'} · {r.role}</p>
+                  </div>
+                  <a className="shrink-0 text-xs font-semibold text-burgundy underline" href={`?id=${r.id}`}>Details</a>
+                </div>
+                <dl className="grid grid-cols-2 gap-2 border-t border-line pt-2.5 text-xs">
+                  <div className="col-span-2"><dt className="text-ink-muted">Status</dt><dd className="font-medium">{r.status}{r.reconciliation_reason ? ` (${r.reconciliation_reason})` : ''}</dd></div>
+                  <div><dt className="text-ink-muted">Attempts</dt><dd className="font-medium tabular-nums">{r.attempts}</dd></div>
+                  <div><dt className="text-ink-muted">Updated</dt><dd className="font-medium">{new Date(r.updated_at as string).toLocaleString('en-IN')}</dd></div>
+                </dl>
+              </li>
+            ))}
+          </ul>
+          <div className="hidden overflow-x-auto rounded-card border border-line bg-card md:block">
+            <table className="min-w-full text-sm">
+              <thead className="bg-cream text-left text-xs uppercase tracking-wide text-ink-muted">
+                <tr>
+                  <th className="px-4 py-3">Email</th>
+                  <th className="px-4 py-3">Role</th>
+                  <th className="px-4 py-3">Store</th>
+                  <th className="px-4 py-3">Status</th>
+                  <th className="px-4 py-3">Attempts</th>
+                  <th className="px-4 py-3">Updated</th>
+                  <th className="px-4 py-3"></th>
                 </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
+              </thead>
+              <tbody>
+                {rows.map((r) => (
+                  <tr key={r.id} className="border-t border-line">
+                    <td className="px-4 py-3">{r.email}</td>
+                    <td className="px-4 py-3">{r.role}</td>
+                    <td className="px-4 py-3">{(r.stores as unknown as { name: string } | null)?.name ?? '—'}</td>
+                    <td className="px-4 py-3">{r.status}{r.reconciliation_reason ? ` (${r.reconciliation_reason})` : ''}</td>
+                    <td className="px-4 py-3">{r.attempts}</td>
+                    <td className="px-4 py-3">{new Date(r.updated_at as string).toLocaleString('en-IN')}</td>
+                    <td className="px-4 py-3"><a className="text-burgundy underline" href={`?id=${r.id}`}>Details</a></td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </>
       )}
 
       {selected ? (

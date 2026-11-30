@@ -97,37 +97,55 @@ export default async function AnalyticsPage() {
 
       <AdminAnalyticsCharts monthly={monthlySeries} topStores={topStores} />
 
-      <section className="grid gap-3">
+      <section className="grid min-w-0 gap-3">
         <h2 className="font-display text-2xl text-burgundy">Top stores breakdown</h2>
         {topStores.length === 0 ? (
           <p className="text-sm text-ink-muted">No captured payments in this period.</p>
         ) : (
-          <div className="overflow-x-auto rounded-card border border-line bg-card shadow-xs">
-            <table className="min-w-full text-sm">
-              <thead className="bg-cream text-left text-xs uppercase tracking-wide text-ink-muted">
-                <tr>
-                  <th className="px-4 py-3">Store</th>
-                  <th className="px-4 py-3 text-right">Orders (6M)</th>
-                  <th className="px-4 py-3 text-right">Captured Revenue</th>
-                  <th className="px-4 py-3 text-right"><span className="sr-only">Manage</span></th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-line">
-                {topStores.map((s) => (
-                  <tr key={s.id}>
-                    <td className="px-4 py-3 font-medium text-ink">{s.fullName}</td>
-                    <td className="px-4 py-3 text-right text-ink-muted">{s.orders}</td>
-                    <td className="px-4 py-3 text-right font-semibold text-burgundy">{formatINR(s.totalPaise)}</td>
-                    <td className="px-4 py-3 text-right">
-                      <Link href={`/admin/stores/${s.id}`} className="text-xs font-semibold text-burgundy underline">
-                        View store
-                      </Link>
-                    </td>
+          <>
+            <ul className="grid gap-3 md:hidden">
+              {topStores.map((s) => (
+                <li key={s.id} className="grid gap-2.5 rounded-card border border-line bg-card p-4 text-sm shadow-xs">
+                  <div className="flex items-start justify-between gap-2">
+                    <p className="font-semibold text-ink [overflow-wrap:anywhere]">{s.fullName}</p>
+                    <Link href={`/admin/stores/${s.id}`} className="shrink-0 text-xs font-semibold text-burgundy underline">
+                      View store
+                    </Link>
+                  </div>
+                  <dl className="grid grid-cols-2 gap-3 border-t border-line pt-2.5 text-xs">
+                    <div><dt className="text-ink-muted">Orders (6M)</dt><dd className="font-medium tabular-nums">{s.orders}</dd></div>
+                    <div><dt className="text-ink-muted">Captured Revenue</dt><dd className="font-semibold tabular-nums text-burgundy">{formatINR(s.totalPaise)}</dd></div>
+                  </dl>
+                </li>
+              ))}
+            </ul>
+            <div className="hidden overflow-x-auto rounded-card border border-line bg-card shadow-xs md:block">
+              <table className="min-w-full text-sm">
+                <thead className="bg-cream text-left text-xs uppercase tracking-wide text-ink-muted">
+                  <tr>
+                    <th className="px-4 py-3">Store</th>
+                    <th className="px-4 py-3 text-right">Orders (6M)</th>
+                    <th className="px-4 py-3 text-right">Captured Revenue</th>
+                    <th className="px-4 py-3 text-right"><span className="sr-only">Manage</span></th>
                   </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
+                </thead>
+                <tbody className="divide-y divide-line">
+                  {topStores.map((s) => (
+                    <tr key={s.id}>
+                      <td className="px-4 py-3 font-medium text-ink">{s.fullName}</td>
+                      <td className="px-4 py-3 text-right text-ink-muted">{s.orders}</td>
+                      <td className="px-4 py-3 text-right font-semibold text-burgundy">{formatINR(s.totalPaise)}</td>
+                      <td className="px-4 py-3 text-right">
+                        <Link href={`/admin/stores/${s.id}`} className="text-xs font-semibold text-burgundy underline">
+                          View store
+                        </Link>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </>
         )}
       </section>
     </div>

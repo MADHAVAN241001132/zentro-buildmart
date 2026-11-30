@@ -53,28 +53,30 @@ export default async function PlatformQrPage({ searchParams }: { searchParams: P
     <div className="grid min-w-0 gap-6">
       <PageHeader eyebrow="Platform" title="Platform QR" description="Tracked QR link openings and attributed orders for every store. These are tracked link openings, not verified physical scans." />
 
-      <form method="get" className="grid gap-3 rounded-card border border-line bg-card p-4 text-sm sm:flex sm:flex-wrap sm:items-end" aria-label="Period and store">
-        <label className="grid gap-1">Period
-          <select name="preset" defaultValue={preset} className="w-full rounded-control border border-line bg-white px-2.5 py-1.5 sm:w-auto">
-            {DATE_PRESETS.map((p) => <option key={p} value={p}>{PRESET_LABELS[p]}</option>)}
-          </select>
-        </label>
-        <label className="grid gap-1">From<input type="date" name="from" defaultValue={range.fromDate} className="w-full rounded-control border border-line bg-white px-2.5 py-1.5 sm:w-auto" /></label>
-        <label className="grid gap-1">To<input type="date" name="to" defaultValue={range.toDate} className="w-full rounded-control border border-line bg-white px-2.5 py-1.5 sm:w-auto" /></label>
-        <label className="grid min-w-0 gap-1">Store
-          <select name="store" defaultValue={storeFilter} className="w-full max-w-full rounded-control border border-line bg-white px-2.5 py-1.5 sm:w-auto">
-            <option value="">All stores</option>
-            {(stores ?? []).map((s) => <option key={s.id as string} value={s.id as string}>{s.name as string}</option>)}
-          </select>
-        </label>
-        <div className="flex flex-wrap items-center gap-3 pt-1 sm:pt-0">
+      <form method="get" className="grid gap-3 rounded-card border border-line bg-card p-4 text-sm" aria-label="Period and store">
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 md:flex md:flex-wrap md:items-end">
+          <label className="grid min-w-0 gap-1">Period
+            <select name="preset" defaultValue={preset} className="w-full min-w-0 rounded-control border border-line bg-white px-2.5 py-1.5 md:w-auto">
+              {DATE_PRESETS.map((p) => <option key={p} value={p}>{PRESET_LABELS[p]}</option>)}
+            </select>
+          </label>
+          <label className="grid min-w-0 gap-1">From<input type="date" name="from" defaultValue={range.fromDate} className="w-full min-w-0 rounded-control border border-line bg-white px-2.5 py-1.5 md:w-auto" /></label>
+          <label className="grid min-w-0 gap-1">To<input type="date" name="to" defaultValue={range.toDate} className="w-full min-w-0 rounded-control border border-line bg-white px-2.5 py-1.5 md:w-auto" /></label>
+          <label className="grid min-w-0 gap-1">Store
+            <select name="store" defaultValue={storeFilter} className="w-full min-w-0 max-w-full rounded-control border border-line bg-white px-2.5 py-1.5 md:w-auto">
+              <option value="">All stores</option>
+              {(stores ?? []).map((s) => <option key={s.id as string} value={s.id as string}>{s.name as string}</option>)}
+            </select>
+          </label>
+        </div>
+        <div className="flex flex-wrap items-center gap-3">
           <button type="submit" className={buttonClass('secondary')}>Apply</button>
           <a className="text-sm font-medium text-burgundy underline" href={`/admin/qr/export?format=xlsx&${exportQuery}`}>Download Excel</a>
         </div>
       </form>
       <p className="text-sm text-ink-muted">Period: {range.fromDate} to {range.toDate}. {storeFilter ? 'Scope: one store.' : 'Scope: all stores.'}</p>
 
-      <section className="grid gap-4 md:grid-cols-4" aria-label="Summary">
+      <section className="grid gap-4 grid-cols-2 md:grid-cols-4" aria-label="Summary">
         <Card label="Recorded entries" value={String(summary.entries)} />
         <Card label="Unique guest sessions" value={String(summary.unique_sessions)} note="Estimate" />
         <Card label="Attributed orders" value={String(summary.attributed_orders)} note="Excludes cancelled" />

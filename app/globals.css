@@ -21,12 +21,20 @@ label {
   touch-action: manipulation;
 }
 
-/* Prevent iOS Safari automatic zoom when focusing form controls on mobile viewports (<768px). */
+/* Prevent iOS Safari automatic zoom and native date input overflow on mobile viewports (<768px). */
 @media (max-width: 767px) {
   input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="file"]),
   select,
   textarea {
     font-size: 16px !important;
+  }
+
+  input[type="date"],
+  input[type="datetime-local"],
+  input[type="time"] {
+    max-width: 100%;
+    min-width: 0;
+    box-sizing: border-box;
   }
 }
 

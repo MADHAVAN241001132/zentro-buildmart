@@ -147,7 +147,7 @@ export default async function BillPage({
   const customerOptions: CustomerOption[] = (customers ?? []) as CustomerOption[];
 
   return (
-    <div className="grid gap-6">
+    <div className="grid min-w-0 gap-6">
       <PageHeader
         eyebrow="Point of sale"
         title={`Bill ${bill.bill_reference}`}
@@ -157,8 +157,8 @@ export default async function BillPage({
       {sp.error ? <p role="alert" className="text-sm text-danger">{sp.error}</p> : null}
       {quoteError ? <p role="alert" className="text-sm text-danger">{quoteError}</p> : null}
 
-      <div className="grid gap-6 lg:grid-cols-[1fr_340px]">
-        <div className="grid gap-4">
+      <div className="grid min-w-0 gap-6 lg:grid-cols-[1fr_340px]">
+        <div className="grid min-w-0 gap-4">
           {editable ? <ScanForm billId={billId} /> : null}
           <TaxDetailsForm
             billId={billId}

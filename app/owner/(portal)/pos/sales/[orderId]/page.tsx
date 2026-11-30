@@ -58,7 +58,7 @@ export default async function PosInvoicePage({ params }: { params: Promise<{ ord
         />
       </div>
 
-      <article className="grid gap-6 rounded-card border border-line bg-card p-8 print:border-0 print:p-0">
+      <article className="grid min-w-0 gap-6 rounded-card border border-line bg-card p-4 sm:p-8 print:border-0 print:p-0">
         <header className="flex flex-wrap justify-between gap-4 border-b border-line pb-4">
           <div className="flex items-start gap-3">
             {store?.logo_url ? (
@@ -93,7 +93,27 @@ export default async function PosInvoicePage({ params }: { params: Promise<{ ord
           <p>{order.customer_name}{order.customer_mobile ? ` · ${order.customer_mobile}` : ''}</p>
         </div>
 
-        <div className="overflow-x-auto">
+        <ul className="grid gap-2.5 md:hidden print:hidden">
+          {(items ?? []).map((item, index: number) => (
+            <li key={index} className="grid gap-2 rounded-control border border-line bg-cream/30 p-3 text-sm">
+              <div className="flex items-start justify-between gap-2">
+                <div className="min-w-0">
+                  <p className="font-medium text-ink [overflow-wrap:anywhere]">{item.product_name_snapshot}</p>
+                  <p className="text-xs text-ink-muted">{item.sku_snapshot} · {item.variant_label_snapshot}</p>
+                </div>
+                <span className="shrink-0 font-semibold tabular-nums text-burgundy">{formatINR(Number(item.line_total_paise))}</span>
+              </div>
+              <dl className="grid grid-cols-2 gap-x-3 gap-y-1 border-t border-line pt-2 text-xs">
+                <div><dt className="text-ink-muted">Qty × Rate</dt><dd className="tabular-nums">{Number(item.quantity)} × {formatINR(Number(item.unit_price_paise))}</dd></div>
+                <div><dt className="text-ink-muted">HSN</dt><dd>{item.hsn_code_snapshot ?? '—'}</dd></div>
+                <div><dt className="text-ink-muted">Taxable</dt><dd className="tabular-nums">{formatINR(Number(item.taxable_paise))}</dd></div>
+                <div><dt className="text-ink-muted">GST ({(Number(item.gst_rate_bps) / 100).toFixed(2)}%)</dt><dd className="tabular-nums">{formatINR(Number(item.tax_paise))}</dd></div>
+              </dl>
+            </li>
+          ))}
+        </ul>
+
+        <div className="hidden overflow-x-auto md:block print:block">
           <table className="w-full text-sm">
             <thead className="text-left text-xs uppercase tracking-wide text-ink-muted">
               <tr>

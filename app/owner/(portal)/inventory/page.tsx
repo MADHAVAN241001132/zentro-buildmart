@@ -62,7 +62,7 @@ export default async function InventoryPage({ searchParams }: { searchParams: Pr
   const lowCount = all.filter(isLow).length;
 
   return (
-    <div className="grid gap-6">
+    <div className="grid min-w-0 gap-6">
       <PageHeader
         eyebrow="Stock"
         title="Inventory"
@@ -76,11 +76,11 @@ export default async function InventoryPage({ searchParams }: { searchParams: Pr
         <li className="rounded-card border border-line bg-card p-5"><p className="text-xs uppercase tracking-wide text-ink-muted">Tracked variants</p><p className="mt-2 font-display text-2xl">{all.length}</p></li>
       </ul>
 
-      <form method="get" className="flex flex-wrap items-center gap-3 rounded-card border border-line bg-card p-4">
+      <form method="get" className="grid grid-cols-1 gap-3 rounded-card border border-line bg-card p-4 sm:flex sm:flex-wrap sm:items-center">
         <label className="sr-only" htmlFor="q">Search</label>
-        <input id="q" name="q" defaultValue={sp.q ?? ''} placeholder="Search product or SKU" className="min-w-[220px] flex-1 rounded-control border border-line bg-white px-3 py-2.5" />
+        <input id="q" name="q" defaultValue={sp.q ?? ''} placeholder="Search product or SKU" className="w-full min-w-0 rounded-control border border-line bg-white px-3 py-2.5 sm:flex-1" />
         <label className="flex items-center gap-2 text-sm font-medium"><input type="checkbox" name="low" value="1" defaultChecked={lowOnly} className="accent-burgundy" /> Low stock only</label>
-        <button type="submit" className="rounded-control bg-burgundy px-5 py-2.5 text-sm font-semibold text-cream">Apply</button>
+        <button type="submit" className="w-full rounded-control bg-burgundy px-5 py-2.5 text-sm font-semibold text-cream sm:w-auto">Apply</button>
       </form>
 
       {rows.length === 0 ? (

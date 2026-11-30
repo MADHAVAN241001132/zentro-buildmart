@@ -42,7 +42,7 @@ export default async function OwnerQrAnalyticsPage({ searchParams }: { searchPar
       <PeriodLinks base="/owner/qr/analytics" active={preset} from={range.fromDate} to={range.toDate} />
       <p className="text-sm text-ink-muted">Period: {range.fromDate} to {range.toDate}</p>
 
-      <section className="grid gap-4 md:grid-cols-4" aria-label="Summary">
+      <section className="grid grid-cols-2 gap-4 md:grid-cols-4" aria-label="Summary">
         <Card label="Recorded entries" value={String(summary.entries)} note="Tracked link openings after the refresh window" />
         <Card label="Unique guest sessions" value={String(summary.unique_sessions)} note="Estimate of visitors" />
         <Card label="Repeat entries" value={String(summary.repeat_entries)} note="Entries beyond the first per session" />
@@ -78,28 +78,44 @@ export default async function OwnerQrAnalyticsPage({ searchParams }: { searchPar
         {daily.length === 0 ? (
           <EmptyState title="No days in this period" body="Choose a different period." />
         ) : (
-          <div className="overflow-x-auto rounded-card border border-line bg-card">
-            <table className="min-w-full text-sm">
-              <thead className="bg-cream text-left text-xs uppercase tracking-wide text-ink-muted">
-                <tr>
-                  <th className="px-4 py-3">Date</th><th className="px-4 py-3 text-right">Entries</th><th className="px-4 py-3 text-right">Sessions (estimate)</th>
-                  <th className="px-4 py-3 text-right">Attributed orders</th><th className="px-4 py-3 text-right">Paid orders</th><th className="px-4 py-3 text-right">Paid value</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-line">
-                {daily.map((d) => (
-                  <tr key={d.day}>
-                    <td className="px-4 py-2">{d.day}</td>
-                    <td className="px-4 py-2 text-right">{d.entries}</td>
-                    <td className="px-4 py-2 text-right">{d.unique_sessions}</td>
-                    <td className="px-4 py-2 text-right">{d.attributed_orders}</td>
-                    <td className="px-4 py-2 text-right">{d.paid_orders}</td>
-                    <td className="px-4 py-2 text-right">{rs(d.paid_value_paise)}</td>
+          <>
+            <ul className="grid gap-2.5 md:hidden">
+              {daily.map((d) => (
+                <li key={d.day} className="grid gap-2 rounded-card border border-line bg-card p-3.5 text-sm shadow-xs">
+                  <p className="font-semibold text-burgundy">{d.day}</p>
+                  <dl className="grid grid-cols-3 gap-2 border-t border-line pt-2 text-xs">
+                    <div><dt className="text-ink-muted">Entries</dt><dd className="font-medium tabular-nums">{d.entries}</dd></div>
+                    <div><dt className="text-ink-muted">Sessions</dt><dd className="font-medium tabular-nums">{d.unique_sessions}</dd></div>
+                    <div><dt className="text-ink-muted">Orders</dt><dd className="font-medium tabular-nums">{d.attributed_orders}</dd></div>
+                    <div><dt className="text-ink-muted">Paid orders</dt><dd className="font-medium tabular-nums">{d.paid_orders}</dd></div>
+                    <div className="col-span-2"><dt className="text-ink-muted">Paid value</dt><dd className="font-semibold tabular-nums">{rs(d.paid_value_paise)}</dd></div>
+                  </dl>
+                </li>
+              ))}
+            </ul>
+            <div className="hidden overflow-x-auto rounded-card border border-line bg-card md:block">
+              <table className="min-w-full text-sm">
+                <thead className="bg-cream text-left text-xs uppercase tracking-wide text-ink-muted">
+                  <tr>
+                    <th className="px-4 py-3">Date</th><th className="px-4 py-3 text-right">Entries</th><th className="px-4 py-3 text-right">Sessions (estimate)</th>
+                    <th className="px-4 py-3 text-right">Attributed orders</th><th className="px-4 py-3 text-right">Paid orders</th><th className="px-4 py-3 text-right">Paid value</th>
                   </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
+                </thead>
+                <tbody className="divide-y divide-line">
+                  {daily.map((d) => (
+                    <tr key={d.day}>
+                      <td className="px-4 py-2">{d.day}</td>
+                      <td className="px-4 py-2 text-right">{d.entries}</td>
+                      <td className="px-4 py-2 text-right">{d.unique_sessions}</td>
+                      <td className="px-4 py-2 text-right">{d.attributed_orders}</td>
+                      <td className="px-4 py-2 text-right">{d.paid_orders}</td>
+                      <td className="px-4 py-2 text-right">{rs(d.paid_value_paise)}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </>
         )}
         <p className="text-xs text-ink-muted">Back to <Link href="/owner/qr" className="underline">QR codes</Link>.</p>
       </section>

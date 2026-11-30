@@ -30,36 +30,38 @@ export default async function AdminDashboardPage({ searchParams }: { searchParam
   const stores = await dashboardStoreOptions();
 
   const filters = (
-    <form method="get" className="flex flex-wrap items-end gap-3" aria-label="Dashboard filters">
-      <label className="grid min-w-0 flex-1 basis-36 gap-1 text-xs text-ink-muted sm:flex-none">
-        Period
-        <ScrollableSelect
-          name="preset"
-          defaultValue={preset}
-          ariaLabel="Period"
-          buttonClassName="bg-cream py-2"
-          options={DATE_PRESETS.map((p) => ({ value: p, label: PRESET_LABEL[p] }))}
-        />
-      </label>
-      <label className="grid min-w-0 flex-1 basis-36 gap-1 text-xs text-ink-muted sm:flex-none">
-        From
-        <input type="date" name="from" defaultValue={custom?.from} className="w-full min-w-0 rounded-control border border-line bg-cream px-3 py-2 text-sm text-ink" />
-      </label>
-      <label className="grid min-w-0 flex-1 basis-36 gap-1 text-xs text-ink-muted sm:flex-none">
-        To
-        <input type="date" name="to" defaultValue={custom?.to} className="w-full min-w-0 rounded-control border border-line bg-cream px-3 py-2 text-sm text-ink" />
-      </label>
-      <label className="grid min-w-0 flex-1 basis-44 gap-1 text-xs text-ink-muted sm:flex-none">
-        Store
-        <ScrollableSelect
-          name="store"
-          defaultValue={storeId ?? ''}
-          ariaLabel="Store"
-          buttonClassName="bg-cream py-2"
-          options={[{ value: '', label: 'All stores' }, ...stores.map((s) => ({ value: s.id, label: s.name }))]}
-        />
-      </label>
-      <button type="submit" className="min-h-[40px] rounded-control bg-burgundy px-4 py-2 text-sm text-cream">Apply</button>
+    <form method="get" className="grid gap-3 rounded-card border border-line bg-card p-4" aria-label="Dashboard filters">
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 md:flex md:flex-wrap md:items-end">
+        <label className="grid min-w-0 gap-1 text-xs text-ink-muted md:flex-none">
+          Period
+          <ScrollableSelect
+            name="preset"
+            defaultValue={preset}
+            ariaLabel="Period"
+            buttonClassName="bg-cream py-2"
+            options={DATE_PRESETS.map((p) => ({ value: p, label: PRESET_LABEL[p] }))}
+          />
+        </label>
+        <label className="grid min-w-0 gap-1 text-xs text-ink-muted md:flex-none">
+          From
+          <input type="date" name="from" defaultValue={custom?.from} className="w-full min-w-0 rounded-control border border-line bg-cream px-3 py-2 text-sm text-ink" />
+        </label>
+        <label className="grid min-w-0 gap-1 text-xs text-ink-muted md:flex-none">
+          To
+          <input type="date" name="to" defaultValue={custom?.to} className="w-full min-w-0 rounded-control border border-line bg-cream px-3 py-2 text-sm text-ink" />
+        </label>
+        <label className="grid min-w-0 gap-1 text-xs text-ink-muted md:flex-none">
+          Store
+          <ScrollableSelect
+            name="store"
+            defaultValue={storeId ?? ''}
+            ariaLabel="Store"
+            buttonClassName="bg-cream py-2"
+            options={[{ value: '', label: 'All stores' }, ...stores.map((s) => ({ value: s.id, label: s.name }))]}
+          />
+        </label>
+        <button type="submit" className="min-h-[40px] w-full rounded-control bg-burgundy px-4 py-2 text-sm text-cream sm:w-auto">Apply</button>
+      </div>
     </form>
   );
 
@@ -156,15 +158,30 @@ export default async function AdminDashboardPage({ searchParams }: { searchParam
         {data.stores.recent.length === 0 ? (
           <EmptyState title="No stores yet" body="Stores appear here once they are created." />
         ) : (
-          <Table headers={['Recently registered', 'Status', 'Registered']}>
-            {data.stores.recent.map((s) => (
-              <tr key={s.id}>
-                <Td>{s.name}</Td>
-                <Td>{s.status}</Td>
-                <Td>{new Date(s.created_at).toLocaleDateString('en-IN')}</Td>
-              </tr>
-            ))}
-          </Table>
+          <>
+            <ul className="grid gap-2 md:hidden">
+              {data.stores.recent.map((s) => (
+                <li key={s.id} className="flex items-center justify-between gap-3 rounded-card border border-line bg-card p-3 text-sm">
+                  <div className="min-w-0">
+                    <p className="font-semibold text-ink [overflow-wrap:anywhere]">{s.name}</p>
+                    <p className="text-xs text-ink-muted">{new Date(s.created_at).toLocaleDateString('en-IN')}</p>
+                  </div>
+                  <span className="shrink-0 rounded-full border border-line bg-cream px-2.5 py-0.5 text-xs capitalize">{s.status}</span>
+                </li>
+              ))}
+            </ul>
+            <div className="hidden md:block">
+              <Table headers={['Recently registered', 'Status', 'Registered']}>
+                {data.stores.recent.map((s) => (
+                  <tr key={s.id}>
+                    <Td>{s.name}</Td>
+                    <Td>{s.status}</Td>
+                    <Td>{new Date(s.created_at).toLocaleDateString('en-IN')}</Td>
+                  </tr>
+                ))}
+              </Table>
+            </div>
+          </>
         )}
       </Section>
 
@@ -197,32 +214,63 @@ export default async function AdminDashboardPage({ searchParams }: { searchParam
             {subs.near_limit.length === 0 ? (
               <EmptyState title="No store is close to a plan limit" body="Stores at 80% or more of a product or user limit appear here." />
             ) : (
-              <Table headers={['Store', 'Plan', 'Products', 'Users']}>
-                {subs.near_limit.map((s) => (
-                  <tr key={s.store_id}>
-                    <Td>{s.store_name}</Td>
-                    <Td>{s.plan_name}</Td>
-                    <Td align="right">{s.products_used}{s.max_products !== null ? ` / ${s.max_products}` : ''}</Td>
-                    <Td align="right">{s.users_used}{s.max_users !== null ? ` / ${s.max_users}` : ''}</Td>
-                  </tr>
-                ))}
-              </Table>
+              <>
+                <ul className="grid gap-2 md:hidden">
+                  {subs.near_limit.map((s) => (
+                    <li key={s.store_id} className="rounded-card border border-line bg-card p-3 text-sm">
+                      <p className="font-semibold text-ink [overflow-wrap:anywhere]">{s.store_name}</p>
+                      <p className="text-xs text-ink-muted">{s.plan_name}</p>
+                      <div className="mt-2 flex gap-4 text-xs">
+                        <span>Products: {s.products_used}{s.max_products !== null ? ` / ${s.max_products}` : ''}</span>
+                        <span>Users: {s.users_used}{s.max_users !== null ? ` / ${s.max_users}` : ''}</span>
+                      </div>
+                    </li>
+                  ))}
+                </ul>
+                <div className="hidden md:block">
+                  <Table headers={['Store', 'Plan', 'Products', 'Users']}>
+                    {subs.near_limit.map((s) => (
+                      <tr key={s.store_id}>
+                        <Td>{s.store_name}</Td>
+                        <Td>{s.plan_name}</Td>
+                        <Td align="right">{s.products_used}{s.max_products !== null ? ` / ${s.max_products}` : ''}</Td>
+                        <Td align="right">{s.users_used}{s.max_users !== null ? ` / ${s.max_users}` : ''}</Td>
+                      </tr>
+                    ))}
+                  </Table>
+                </div>
+              </>
             )}
           </div>
         </div>
         {subs.renewals.length === 0 ? (
           <p className="text-sm text-ink-muted">No subscription payments recorded in this period.</p>
         ) : (
-          <Table headers={['Recent renewal', 'Store', 'Paid on', 'Amount']}>
-            {subs.renewals.map((r, i) => (
-              <tr key={i}>
-                <Td>Recorded payment</Td>
-                <Td>{r.store}</Td>
-                <Td>{r.paid_on}</Td>
-                <Td align="right">{money(r.amount_paise)}</Td>
-              </tr>
-            ))}
-          </Table>
+          <>
+            <ul className="grid gap-2 md:hidden">
+              {subs.renewals.map((r, i) => (
+                <li key={i} className="flex items-center justify-between gap-3 rounded-card border border-line bg-card p-3 text-sm">
+                  <div className="min-w-0">
+                    <p className="font-semibold text-ink [overflow-wrap:anywhere]">{r.store}</p>
+                    <p className="text-xs text-ink-muted">{r.paid_on}</p>
+                  </div>
+                  <span className="shrink-0 font-semibold tabular-nums text-burgundy">{money(r.amount_paise)}</span>
+                </li>
+              ))}
+            </ul>
+            <div className="hidden md:block">
+              <Table headers={['Recent renewal', 'Store', 'Paid on', 'Amount']}>
+                {subs.renewals.map((r, i) => (
+                  <tr key={i}>
+                    <Td>Recorded payment</Td>
+                    <Td>{r.store}</Td>
+                    <Td>{r.paid_on}</Td>
+                    <Td align="right">{money(r.amount_paise)}</Td>
+                  </tr>
+                ))}
+              </Table>
+            </div>
+          </>
         )}
       </Section>
 
@@ -246,19 +294,40 @@ export default async function AdminDashboardPage({ searchParams }: { searchParam
         {m.by_store.length === 0 ? (
           <EmptyState title="No merchant activity in this period" body="Orders, payments and refunds for the selected stores appear here." />
         ) : (
-          <Table headers={['Store', 'Orders', 'Paid', 'Gross', 'Collected', 'Refunds', 'Net']}>
-            {m.by_store.map((s) => (
-              <tr key={s.store_id}>
-                <Td>{s.store_name}</Td>
-                <Td align="right">{s.orders}</Td>
-                <Td align="right">{s.paid_orders}</Td>
-                <Td align="right">{money(s.gross_paise)}</Td>
-                <Td align="right">{money(s.collected_paise)}</Td>
-                <Td align="right">{money(s.refunds_paise)}</Td>
-                <Td align="right">{money(s.net_paise)}</Td>
-              </tr>
-            ))}
-          </Table>
+          <>
+            {/* Mobile cards */}
+            <ul className="grid gap-3 md:hidden">
+              {m.by_store.map((s) => (
+                <li key={s.store_id} className="rounded-card border border-line bg-card p-4 shadow-xs">
+                  <p className="font-semibold text-ink [overflow-wrap:anywhere]">{s.store_name}</p>
+                  <dl className="mt-3 grid grid-cols-2 gap-x-4 gap-y-2 border-t border-line pt-3 text-sm">
+                    <div><dt className="text-xs text-ink-muted">Orders</dt><dd className="font-medium tabular-nums">{s.orders}</dd></div>
+                    <div><dt className="text-xs text-ink-muted">Paid orders</dt><dd className="font-medium tabular-nums">{s.paid_orders}</dd></div>
+                    <div><dt className="text-xs text-ink-muted">Gross sales</dt><dd className="font-medium tabular-nums">{money(s.gross_paise)}</dd></div>
+                    <div><dt className="text-xs text-ink-muted">Collected</dt><dd className="font-medium tabular-nums">{money(s.collected_paise)}</dd></div>
+                    <div><dt className="text-xs text-ink-muted">Refunds</dt><dd className="font-medium tabular-nums">{money(s.refunds_paise)}</dd></div>
+                    <div><dt className="text-xs text-ink-muted">Net</dt><dd className="font-semibold tabular-nums text-burgundy">{money(s.net_paise)}</dd></div>
+                  </dl>
+                </li>
+              ))}
+            </ul>
+            {/* Desktop table */}
+            <div className="hidden md:block">
+              <Table headers={['Store', 'Orders', 'Paid', 'Gross', 'Collected', 'Refunds', 'Net']}>
+                {m.by_store.map((s) => (
+                  <tr key={s.store_id}>
+                    <Td>{s.store_name}</Td>
+                    <Td align="right">{s.orders}</Td>
+                    <Td align="right">{s.paid_orders}</Td>
+                    <Td align="right">{money(s.gross_paise)}</Td>
+                    <Td align="right">{money(s.collected_paise)}</Td>
+                    <Td align="right">{money(s.refunds_paise)}</Td>
+                    <Td align="right">{money(s.net_paise)}</Td>
+                  </tr>
+                ))}
+              </Table>
+            </div>
+          </>
         )}
       </Section>
 
@@ -283,17 +352,34 @@ export default async function AdminDashboardPage({ searchParams }: { searchParam
             {qr.stores.length === 0 ? (
               <EmptyState title="No QR entries in this period" body="Entries appear once customers open a store QR link." />
             ) : (
-              <Table headers={['Store', 'Entries', 'Estimated sessions', 'Attributed orders', 'Paid orders']}>
-                {qr.stores.map((s) => (
-                  <tr key={s.store_id}>
-                    <Td>{s.store_name}</Td>
-                    <Td align="right">{s.entries}</Td>
-                    <Td align="right">{s.unique_sessions}</Td>
-                    <Td align="right">{s.attributed_orders}</Td>
-                    <Td align="right">{s.paid_orders}</Td>
-                  </tr>
-                ))}
-              </Table>
+              <>
+                <ul className="grid gap-2 md:hidden">
+                  {qr.stores.map((s) => (
+                    <li key={s.store_id} className="rounded-card border border-line bg-card p-3 text-sm">
+                      <p className="font-semibold text-ink [overflow-wrap:anywhere]">{s.store_name}</p>
+                      <dl className="mt-2 grid grid-cols-2 gap-x-4 gap-y-1.5 text-xs">
+                        <div><dt className="text-ink-muted">Entries</dt><dd className="font-medium">{s.entries}</dd></div>
+                        <div><dt className="text-ink-muted">Sessions (est.)</dt><dd className="font-medium">{s.unique_sessions}</dd></div>
+                        <div><dt className="text-ink-muted">Orders</dt><dd className="font-medium">{s.attributed_orders}</dd></div>
+                        <div><dt className="text-ink-muted">Paid orders</dt><dd className="font-medium">{s.paid_orders}</dd></div>
+                      </dl>
+                    </li>
+                  ))}
+                </ul>
+                <div className="hidden md:block">
+                  <Table headers={['Store', 'Entries', 'Estimated sessions', 'Attributed orders', 'Paid orders']}>
+                    {qr.stores.map((s) => (
+                      <tr key={s.store_id}>
+                        <Td>{s.store_name}</Td>
+                        <Td align="right">{s.entries}</Td>
+                        <Td align="right">{s.unique_sessions}</Td>
+                        <Td align="right">{s.attributed_orders}</Td>
+                        <Td align="right">{s.paid_orders}</Td>
+                      </tr>
+                    ))}
+                  </Table>
+                </div>
+              </>
             )}
           </>
         )}

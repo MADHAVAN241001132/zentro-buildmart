@@ -8,9 +8,9 @@ export const rs = (paise: number) => `Rs. ${paiseToRupeeText(paise)}`;
 
 export function Card({ label, value, note }: { label: string; value: string; note?: string }) {
   return (
-    <div className="grid gap-1 rounded-card border border-line bg-card p-4">
+    <div className="grid min-w-0 gap-1 rounded-card border border-line bg-card p-4 shadow-xs">
       <span className="text-xs uppercase tracking-wide text-ink-muted">{label}</span>
-      <span className="font-display text-2xl text-burgundy">{value}</span>
+      <span className="font-display text-xl text-burgundy tabular-nums [overflow-wrap:anywhere] sm:text-2xl">{value}</span>
       {note ? <span className="text-xs text-ink-muted">{note}</span> : null}
     </div>
   );
@@ -110,24 +110,43 @@ export function Pager({ base, page, pages }: { base: string; page: number; pages
 
 export interface TableColumn { label: string; right?: boolean }
 
-/** Plain report table used by the section pages. Cells are preformatted by the caller. */
+/** Plain report table used by the section pages. Renders as cards on mobile and table on desktop/print. */
 export function SimpleTable({ columns, rows, empty }: { columns: TableColumn[]; rows: (string | number | null | ReactNode)[][]; empty?: string }) {
   if (rows.length === 0) return <p className="rounded-card border border-line bg-white p-4 text-sm text-ink-muted">{empty ?? 'No records for this period.'}</p>;
   return (
-    <div className="overflow-x-auto rounded-card border border-line bg-white">
-      <table className="w-full text-left text-sm">
-        <thead className="bg-cream text-xs uppercase tracking-wide text-ink-muted">
-          <tr>{columns.map((c) => <th key={c.label} className={`px-4 py-2 ${c.right ? 'text-right' : ''}`}>{c.label}</th>)}</tr>
-        </thead>
-        <tbody>
-          {rows.map((row, i) => (
-            <tr key={i} className="border-t border-line">
-              {row.map((cell, j) => <td key={j} className={`px-4 py-2 ${columns[j]?.right ? 'text-right' : ''}`}>{cell ?? ''}</td>)}
-            </tr>
-          ))}
-        </tbody>
-      </table>
-    </div>
+    <>
+      <ul className="grid gap-3 md:hidden print:hidden">
+        {rows.map((row, i) => (
+          <li key={i} className="grid gap-2.5 rounded-card border border-line bg-card p-4 text-sm shadow-xs">
+            <p className="font-semibold text-ink [overflow-wrap:anywhere]">{row[0] ?? ''}</p>
+            {columns.length > 1 && (
+              <dl className="grid grid-cols-2 gap-x-4 gap-y-2 border-t border-line pt-2.5 text-xs">
+                {columns.slice(1).map((col, idx) => (
+                  <div key={col.label}>
+                    <dt className="text-ink-muted">{col.label}</dt>
+                    <dd className={`font-medium text-ink [overflow-wrap:anywhere] ${col.right ? 'tabular-nums' : ''}`}>{row[idx + 1] ?? '—'}</dd>
+                  </div>
+                ))}
+              </dl>
+            )}
+          </li>
+        ))}
+      </ul>
+      <div className="hidden overflow-x-auto rounded-card border border-line bg-white md:block print:block">
+        <table className="w-full text-left text-sm">
+          <thead className="bg-cream text-xs uppercase tracking-wide text-ink-muted">
+            <tr>{columns.map((c) => <th key={c.label} className={`px-4 py-2 ${c.right ? 'text-right' : ''}`}>{c.label}</th>)}</tr>
+          </thead>
+          <tbody>
+            {rows.map((row, i) => (
+              <tr key={i} className="border-t border-line">
+                {row.map((cell, j) => <td key={j} className={`px-4 py-2 ${columns[j]?.right ? 'text-right tabular-nums' : ''}`}>{cell ?? ''}</td>)}
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    </>
   );
 }
 
@@ -152,12 +171,14 @@ export function SectionNav({ current }: { current: string }) {
 /** Export buttons for one section. Each link keeps the period and filters, and picks the format. */
 export function ExportBar({ items, query }: { items: { type: string; label: string }[]; query: string }) {
   return (
-    <div className="flex flex-wrap gap-2 text-xs print:hidden">
+    <div className="grid grid-cols-1 gap-2 text-xs sm:flex sm:flex-wrap print:hidden">
       {items.map((item) => (
-        <span key={item.type} className="flex items-center gap-1 rounded-control border border-line bg-white px-2 py-1">
-          <span className="mr-1 font-semibold text-burgundy">{item.label}</span>
-          <a className="underline" href={`/owner/reports/export?type=${item.type}&format=xlsx&${query}`}>Excel</a>
-          <a className="underline" href={`/owner/reports/export?type=${item.type}&format=pdf&${query}`}>PDF</a>
+        <span key={item.type} className="flex items-center justify-between gap-2 rounded-control border border-line bg-white px-3 py-2 sm:justify-start">
+          <span className="font-semibold text-burgundy">{item.label}</span>
+          <span className="flex items-center gap-2.5">
+            <a className="font-medium text-burgundy underline" href={`/owner/reports/export?type=${item.type}&format=xlsx&${query}`}>Excel</a>
+            <a className="font-medium text-burgundy underline" href={`/owner/reports/export?type=${item.type}&format=pdf&${query}`}>PDF</a>
+          </span>
         </span>
       ))}
     </div>

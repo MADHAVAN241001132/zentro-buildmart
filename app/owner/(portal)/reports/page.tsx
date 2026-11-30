@@ -80,19 +80,25 @@ export default async function OwnerReportsPage({ searchParams }: { searchParams:
   const summary = await reportSummary(owner.storeId, range);
 
   const exportLinks = (
-    <div className="flex flex-wrap items-center gap-2">
+    <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:flex lg:flex-wrap lg:items-center">
       <PdfExportTrigger module="reports" label="Business Overview PDF" />
-      <Link className={buttonClass('secondary')} href={`/owner/reports/export?type=orders&format=pdf&${exportQuery}`}>Orders PDF</Link>
-      <Link className={buttonClass('secondary')} href={`/owner/reports/export?type=orders&format=xlsx&${exportQuery}`}>Orders Excel</Link>
-      <Link className={buttonClass('secondary')} href={`/owner/reports/export?type=products&format=pdf&${exportQuery}`}>Products PDF</Link>
-      <Link className={buttonClass('secondary')} href={`/owner/reports/export?type=products&format=xlsx&${exportQuery}`}>Products Excel</Link>
-      <Link className={buttonClass('secondary')} href={`/owner/reports/export?type=trend&format=pdf&${exportQuery}`}>Trend PDF</Link>
-      <Link className={buttonClass('secondary')} href={`/owner/reports/export?type=trend&format=xlsx&${exportQuery}`}>Trend Excel</Link>
+      <div className="grid grid-cols-2 gap-2 sm:contents">
+        <Link className={buttonClass('secondary', 'justify-center')} href={`/owner/reports/export?type=orders&format=pdf&${exportQuery}`}>Orders PDF</Link>
+        <Link className={buttonClass('secondary', 'justify-center')} href={`/owner/reports/export?type=orders&format=xlsx&${exportQuery}`}>Orders Excel</Link>
+      </div>
+      <div className="grid grid-cols-2 gap-2 sm:contents">
+        <Link className={buttonClass('secondary', 'justify-center')} href={`/owner/reports/export?type=products&format=pdf&${exportQuery}`}>Products PDF</Link>
+        <Link className={buttonClass('secondary', 'justify-center')} href={`/owner/reports/export?type=products&format=xlsx&${exportQuery}`}>Products Excel</Link>
+      </div>
+      <div className="grid grid-cols-2 gap-2 sm:contents">
+        <Link className={buttonClass('secondary', 'justify-center')} href={`/owner/reports/export?type=trend&format=pdf&${exportQuery}`}>Trend PDF</Link>
+        <Link className={buttonClass('secondary', 'justify-center')} href={`/owner/reports/export?type=trend&format=xlsx&${exportQuery}`}>Trend Excel</Link>
+      </div>
     </div>
   );
 
   return (
-    <div className="grid gap-6">
+    <div className="grid min-w-0 gap-6">
       <PageHeader
         eyebrow="Reports"
         title="Business reports"
@@ -100,40 +106,46 @@ export default async function OwnerReportsPage({ searchParams }: { searchParams:
         actions={exportLinks}
       />
 
-      <nav className="flex flex-wrap items-end gap-2 text-sm">
-        {PRESETS.map((item) => (
-          <Link key={item.key} href={`/owner/reports?preset=${item.key}&view=${view}`} className={`rounded-control px-3 py-1.5 ${range.preset === item.key ? 'bg-burgundy text-cream' : 'border border-line text-ink'}`}>{item.label}</Link>
-        ))}
-        <form className="flex flex-wrap items-end gap-2" action="/owner/reports">
+      <div className="grid gap-3 rounded-card border border-line bg-card p-4 text-sm">
+        <nav aria-label="Date presets" className="flex flex-wrap gap-2">
+          {PRESETS.map((item) => (
+            <Link key={item.key} href={`/owner/reports?preset=${item.key}&view=${view}`} className={`rounded-control px-3 py-1.5 text-xs font-medium sm:text-sm ${range.preset === item.key ? 'bg-burgundy text-cream' : 'border border-line bg-cream/60 text-ink hover:border-burgundy'}`}>{item.label}</Link>
+          ))}
+        </nav>
+        <form className="grid grid-cols-1 gap-3 border-t border-line pt-3 sm:grid-cols-2 md:flex md:flex-wrap md:items-end" action="/owner/reports">
           <input type="hidden" name="preset" value="custom" />
           <input type="hidden" name="view" value={view} />
-          <label className="grid gap-1">From<input type="date" name="from" defaultValue={range.fromDate} className="rounded-control border border-line px-2 py-1" /></label>
-          <label className="grid gap-1">To<input type="date" name="to" defaultValue={range.toDate} className="rounded-control border border-line px-2 py-1" /></label>
-          <button className={buttonClass('primary')}>Apply dates</button>
+          <label className="grid min-w-0 gap-1 text-xs text-ink-muted">From
+            <input type="date" name="from" defaultValue={range.fromDate} className="w-full min-w-0 rounded-control border border-line bg-cream px-3 py-2 text-sm text-ink" />
+          </label>
+          <label className="grid min-w-0 gap-1 text-xs text-ink-muted">To
+            <input type="date" name="to" defaultValue={range.toDate} className="w-full min-w-0 rounded-control border border-line bg-cream px-3 py-2 text-sm text-ink" />
+          </label>
+          <button className={buttonClass('primary', 'w-full sm:col-span-2 md:w-auto')}>Apply dates</button>
         </form>
-      </nav>
+      </div>
 
-      <form className="flex flex-wrap items-end gap-2 text-sm" action="/owner/reports">
+      <form className="grid grid-cols-1 gap-3 rounded-card border border-line bg-card p-4 text-sm sm:grid-cols-2 md:flex md:flex-wrap md:items-end" action="/owner/reports">
         <input type="hidden" name="preset" value={range.preset} />
         <input type="hidden" name="from" value={range.fromDate} />
         <input type="hidden" name="to" value={range.toDate} />
         <input type="hidden" name="view" value={view} />
-        <label className="grid gap-1">Category
-          <select name="category" defaultValue={filters.categoryId ?? ''} className="rounded-control border border-line px-2 py-1">
+        <label className="grid min-w-0 gap-1 text-xs text-ink-muted">Category
+          <select name="category" defaultValue={filters.categoryId ?? ''} className="w-full min-w-0 rounded-control border border-line bg-cream px-3 py-2 text-sm text-ink">
             <option value="">All categories</option>
             {options.categories.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
           </select>
         </label>
-        <label className="grid gap-1">Brand
-          <select name="brand" defaultValue={filters.brandId ?? ''} className="rounded-control border border-line px-2 py-1">
+        <label className="grid min-w-0 gap-1 text-xs text-ink-muted">Brand
+          <select name="brand" defaultValue={filters.brandId ?? ''} className="w-full min-w-0 rounded-control border border-line bg-cream px-3 py-2 text-sm text-ink">
             <option value="">All brands</option>
             {options.brands.map((b) => <option key={b.id} value={b.id}>{b.name}</option>)}
           </select>
         </label>
-        <label className="grid gap-1">Search product
-          <input name="q" defaultValue={q} maxLength={80} className="rounded-control border border-line px-2 py-1" />
+        <label className="grid min-w-0 gap-1 text-xs text-ink-muted sm:col-span-2 md:flex-1">Search product
+          <input name="q" defaultValue={q} maxLength={80} placeholder="Name or SKU" className="w-full min-w-0 rounded-control border border-line bg-cream px-3 py-2 text-sm text-ink" />
         </label>
-        <button className={buttonClass('secondary')}>Filter</button>
+        <button className={buttonClass('secondary', 'w-full sm:col-span-2 md:w-auto')}>Apply Filter</button>
       </form>
 
       <nav className="flex flex-wrap gap-2 text-sm">
@@ -209,58 +221,93 @@ async function SalesView({ storeId, range, filters, q, sort, dir, page, base }: 
       <div className="grid gap-2">
         <h2 className="font-display text-xl text-burgundy">Products (best sellers first by default)</h2>
         {pg.total === 0 ? <EmptyState title="No products sold" body="Nothing matches these filters in the period." /> : (
-          <div className="overflow-x-auto rounded-card border border-line bg-white">
-            <table className="w-full text-left text-sm">
-              <thead className="bg-cream text-xs uppercase tracking-wide text-ink-muted">
-                <tr>
-                  <th className="px-4 py-2">SKU</th>
-                  <SortHeader base={base} label="Product" sortKey="name" current={sort} dir={dir} />
-                  <SortHeader base={base} label="Units" sortKey="units" current={sort} dir={dir} align="right" />
-                  <SortHeader base={base} label="Taxable sales" sortKey="taxable" current={sort} dir={dir} align="right" />
-                  <th className="px-4 py-2 text-right">Cost</th>
-                  <SortHeader base={base} label="Gross profit" sortKey="profit" current={sort} dir={dir} align="right" />
-                </tr>
-              </thead>
-              <tbody>
-                {pg.items.map((row) => (
-                  <tr key={row.sku} className="border-t border-line">
-                    <td className="px-4 py-2 font-mono text-xs">{row.sku}</td>
-                    <td className="px-4 py-2">{row.name}</td>
-                    <td className="px-4 py-2 text-right">{row.units}</td>
-                    <td className="px-4 py-2 text-right">{rs(row.taxablePaise)}</td>
-                    <td className="px-4 py-2 text-right">{rs(row.cogsPaise)}</td>
-                    <td className="px-4 py-2 text-right">{rs(row.grossProfitPaise)}</td>
+          <>
+            <ul className="grid gap-3 md:hidden">
+              {pg.items.map((row) => (
+                <li key={row.sku} className="grid gap-2.5 rounded-card border border-line bg-white p-4 text-sm shadow-xs">
+                  <div className="min-w-0">
+                    <p className="font-semibold text-ink [overflow-wrap:anywhere]">{row.name}</p>
+                    <p className="font-mono text-xs text-ink-muted">{row.sku}</p>
+                  </div>
+                  <dl className="grid grid-cols-2 gap-x-4 gap-y-2 border-t border-line pt-2.5 text-xs">
+                    <div><dt className="text-ink-muted">Units</dt><dd className="font-medium tabular-nums">{row.units}</dd></div>
+                    <div><dt className="text-ink-muted">Taxable sales</dt><dd className="font-medium tabular-nums">{rs(row.taxablePaise)}</dd></div>
+                    <div><dt className="text-ink-muted">Cost</dt><dd className="font-medium tabular-nums">{rs(row.cogsPaise)}</dd></div>
+                    <div><dt className="text-ink-muted">Gross profit</dt><dd className="font-semibold tabular-nums text-burgundy">{rs(row.grossProfitPaise)}</dd></div>
+                  </dl>
+                </li>
+              ))}
+            </ul>
+            <div className="hidden overflow-x-auto rounded-card border border-line bg-white md:block">
+              <table className="w-full text-left text-sm">
+                <thead className="bg-cream text-xs uppercase tracking-wide text-ink-muted">
+                  <tr>
+                    <th className="px-4 py-2">SKU</th>
+                    <SortHeader base={base} label="Product" sortKey="name" current={sort} dir={dir} />
+                    <SortHeader base={base} label="Units" sortKey="units" current={sort} dir={dir} align="right" />
+                    <SortHeader base={base} label="Taxable sales" sortKey="taxable" current={sort} dir={dir} align="right" />
+                    <th className="px-4 py-2 text-right">Cost</th>
+                    <SortHeader base={base} label="Gross profit" sortKey="profit" current={sort} dir={dir} align="right" />
                   </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
+                </thead>
+                <tbody>
+                  {pg.items.map((row) => (
+                    <tr key={row.sku} className="border-t border-line">
+                      <td className="px-4 py-2 font-mono text-xs">{row.sku}</td>
+                      <td className="px-4 py-2">{row.name}</td>
+                      <td className="px-4 py-2 text-right tabular-nums">{row.units}</td>
+                      <td className="px-4 py-2 text-right tabular-nums">{rs(row.taxablePaise)}</td>
+                      <td className="px-4 py-2 text-right tabular-nums">{rs(row.cogsPaise)}</td>
+                      <td className="px-4 py-2 text-right tabular-nums">{rs(row.grossProfitPaise)}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </>
         )}
         <Pager base={tableBase} page={pg.page} pages={pg.pages} />
       </div>
       <div className="grid gap-2">
         <h2 className="font-display text-xl text-burgundy">Slow-moving stock (in stock, not sold in this period)</h2>
         {idle.length === 0 ? <p className="text-sm text-ink-muted">No idle stock with these filters.</p> : (
-          <div className="overflow-x-auto rounded-card border border-line bg-white">
-            <table className="w-full text-left text-sm">
-              <thead className="bg-cream text-xs uppercase tracking-wide text-ink-muted">
-                <tr><th className="px-4 py-2">SKU</th><th className="px-4 py-2">Product</th><th className="px-4 py-2 text-right">On hand</th><th className="px-4 py-2 text-right">Value at cost</th><th className="px-4 py-2">Last sold</th></tr>
-              </thead>
-              <tbody>
-                {idle.slice(0, 50).map((row) => (
-                  <tr key={row.sku} className="border-t border-line">
-                    <td className="px-4 py-2 font-mono text-xs">{row.sku}</td>
-                    <td className="px-4 py-2">{row.name}{row.label ? ` (${row.label})` : ''}</td>
-                    <td className="px-4 py-2 text-right">{row.onHand}</td>
-                    <td className="px-4 py-2 text-right">{rs(row.valueAtCostPaise)}</td>
-                    <td className="px-4 py-2">{row.lastSoldAt ? new Date(row.lastSoldAt).toLocaleDateString('en-IN', { timeZone: 'Asia/Kolkata' }) : 'Never'}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
+          <>
+            <ul className="grid gap-3 md:hidden">
+              {idle.slice(0, 50).map((row) => (
+                <li key={row.sku} className="grid gap-2 rounded-card border border-line bg-white p-4 text-sm shadow-xs">
+                  <div className="min-w-0">
+                    <p className="font-semibold text-ink [overflow-wrap:anywhere]">{row.name}{row.label ? ` (${row.label})` : ''}</p>
+                    <p className="font-mono text-xs text-ink-muted">{row.sku}</p>
+                  </div>
+                  <dl className="grid grid-cols-2 gap-x-4 gap-y-2 border-t border-line pt-2 text-xs">
+                    <div><dt className="text-ink-muted">On hand</dt><dd className="font-medium tabular-nums">{row.onHand}</dd></div>
+                    <div><dt className="text-ink-muted">Value at cost</dt><dd className="font-medium tabular-nums">{rs(row.valueAtCostPaise)}</dd></div>
+                    <div className="col-span-2"><dt className="text-ink-muted">Last sold</dt><dd className="font-medium">{row.lastSoldAt ? new Date(row.lastSoldAt).toLocaleDateString('en-IN', { timeZone: 'Asia/Kolkata' }) : 'Never'}</dd></div>
+                  </dl>
+                </li>
+              ))}
+            </ul>
+            <div className="hidden overflow-x-auto rounded-card border border-line bg-white md:block">
+              <table className="w-full text-left text-sm">
+                <thead className="bg-cream text-xs uppercase tracking-wide text-ink-muted">
+                  <tr><th className="px-4 py-2">SKU</th><th className="px-4 py-2">Product</th><th className="px-4 py-2 text-right">On hand</th><th className="px-4 py-2 text-right">Value at cost</th><th className="px-4 py-2">Last sold</th></tr>
+                </thead>
+                <tbody>
+                  {idle.slice(0, 50).map((row) => (
+                    <tr key={row.sku} className="border-t border-line">
+                      <td className="px-4 py-2 font-mono text-xs">{row.sku}</td>
+                      <td className="px-4 py-2">{row.name}{row.label ? ` (${row.label})` : ''}</td>
+                      <td className="px-4 py-2 text-right tabular-nums">{row.onHand}</td>
+                      <td className="px-4 py-2 text-right tabular-nums">{rs(row.valueAtCostPaise)}</td>
+                      <td className="px-4 py-2">{row.lastSoldAt ? new Date(row.lastSoldAt).toLocaleDateString('en-IN', { timeZone: 'Asia/Kolkata' }) : 'Never'}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </>
         )}
-        {idle.length > 50 ? <p className="text-xs text-ink-muted">Showing 50 of {idle.length}. The Slow-moving CSV has every row.</p> : null}
+        {idle.length > 50 ? <p className="text-xs text-ink-muted">Showing 50 of {idle.length}. Export to Excel or PDF for every row.</p> : null}
       </div>
     </section>
   );
@@ -268,22 +315,36 @@ async function SalesView({ storeId, range, filters, q, sort, dir, page, base }: 
 
 function GroupTable({ title, rows }: { title: string; rows: { id: string | null; name: string; units: number; taxablePaise: number; grossProfitPaise: number }[] }) {
   return (
-    <div className="grid gap-2 rounded-card border border-line bg-white p-4">
+    <div className="grid min-w-0 gap-2 rounded-card border border-line bg-white p-4">
       <h2 className="font-display text-lg text-burgundy">{title}</h2>
       {rows.length === 0 ? <p className="text-sm text-ink-muted">No sales.</p> : (
-        <table className="w-full text-sm">
-          <thead className="text-xs uppercase text-ink-muted"><tr><th className="py-1 text-left">Name</th><th className="py-1 text-right">Units</th><th className="py-1 text-right">Taxable</th><th className="py-1 text-right">Gross profit</th></tr></thead>
-          <tbody>
+        <>
+          <ul className="grid gap-2 md:hidden">
             {rows.map((r) => (
-              <tr key={r.id ?? r.name} className="border-t border-line">
-                <td className="py-1">{r.name}</td>
-                <td className="py-1 text-right">{r.units}</td>
-                <td className="py-1 text-right">{rs(r.taxablePaise)}</td>
-                <td className="py-1 text-right">{rs(r.grossProfitPaise)}</td>
-              </tr>
+              <li key={r.id ?? r.name} className="grid gap-1.5 rounded-control border border-line bg-cream/30 p-3 text-xs">
+                <p className="font-semibold text-sm text-ink [overflow-wrap:anywhere]">{r.name}</p>
+                <div className="grid grid-cols-3 gap-2">
+                  <div><span className="text-ink-muted">Units</span><p className="font-medium tabular-nums">{r.units}</p></div>
+                  <div><span className="text-ink-muted">Taxable</span><p className="font-medium tabular-nums">{rs(r.taxablePaise)}</p></div>
+                  <div><span className="text-ink-muted">Profit</span><p className="font-semibold tabular-nums text-burgundy">{rs(r.grossProfitPaise)}</p></div>
+                </div>
+              </li>
             ))}
-          </tbody>
-        </table>
+          </ul>
+          <table className="hidden w-full text-sm md:table">
+            <thead className="text-xs uppercase text-ink-muted"><tr><th className="py-1 text-left">Name</th><th className="py-1 text-right">Units</th><th className="py-1 text-right">Taxable</th><th className="py-1 text-right">Gross profit</th></tr></thead>
+            <tbody>
+              {rows.map((r) => (
+                <tr key={r.id ?? r.name} className="border-t border-line">
+                  <td className="py-1">{r.name}</td>
+                  <td className="py-1 text-right tabular-nums">{r.units}</td>
+                  <td className="py-1 text-right tabular-nums">{rs(r.taxablePaise)}</td>
+                  <td className="py-1 text-right tabular-nums">{rs(r.grossProfitPaise)}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </>
       )}
     </div>
   );
@@ -306,27 +367,49 @@ async function StockView({ storeId, range, filters, page, base }: {
         <Card label="Inventory valuation" value={rs(summary.inventoryValuationPaise)} note="On-hand stock at current cost" />
       </div>
       {pg.total === 0 ? <EmptyState title="No stock rows" body="Nothing matches these filters." /> : (
-        <div className="overflow-x-auto rounded-card border border-line bg-white">
-          <table className="w-full text-left text-sm">
-            <thead className="bg-cream text-xs uppercase tracking-wide text-ink-muted">
-              <tr><th className="px-4 py-2">SKU</th><th className="px-4 py-2">Product</th><th className="px-4 py-2 text-right">On hand</th><th className="px-4 py-2 text-right">Reserved</th><th className="px-4 py-2 text-right">Available</th><th className="px-4 py-2 text-right">Damaged</th><th className="px-4 py-2 text-right">Reorder at</th><th className="px-4 py-2">Status</th></tr>
-            </thead>
-            <tbody>
-              {pg.items.map((r) => (
-                <tr key={r.sku} className="border-t border-line">
-                  <td className="px-4 py-2 font-mono text-xs">{r.sku}</td>
-                  <td className="px-4 py-2">{r.name}{r.label ? ` (${r.label})` : ''}</td>
-                  <td className="px-4 py-2 text-right">{r.onHand}</td>
-                  <td className="px-4 py-2 text-right">{r.reserved}</td>
-                  <td className="px-4 py-2 text-right">{r.available}</td>
-                  <td className="px-4 py-2 text-right">{r.damaged}</td>
-                  <td className="px-4 py-2 text-right">{r.reorderLevel}</td>
-                  <td className="px-4 py-2"><StatusBadge status={r.status} /></td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
+        <>
+          <ul className="grid gap-3 md:hidden">
+            {pg.items.map((r) => (
+              <li key={r.sku} className="grid gap-2.5 rounded-card border border-line bg-white p-4 text-sm shadow-xs">
+                <div className="flex items-start justify-between gap-2">
+                  <div className="min-w-0">
+                    <p className="font-semibold text-ink [overflow-wrap:anywhere]">{r.name}{r.label ? ` (${r.label})` : ''}</p>
+                    <p className="font-mono text-xs text-ink-muted">{r.sku}</p>
+                  </div>
+                  <StatusBadge status={r.status} />
+                </div>
+                <dl className="grid grid-cols-3 gap-2 border-t border-line pt-2.5 text-xs">
+                  <div><dt className="text-ink-muted">On hand</dt><dd className="font-medium tabular-nums">{r.onHand}</dd></div>
+                  <div><dt className="text-ink-muted">Reserved</dt><dd className="font-medium tabular-nums">{r.reserved}</dd></div>
+                  <div><dt className="text-ink-muted">Available</dt><dd className="font-semibold tabular-nums text-burgundy">{r.available}</dd></div>
+                  <div><dt className="text-ink-muted">Damaged</dt><dd className="font-medium tabular-nums">{r.damaged}</dd></div>
+                  <div><dt className="text-ink-muted">Reorder at</dt><dd className="font-medium tabular-nums">{r.reorderLevel}</dd></div>
+                </dl>
+              </li>
+            ))}
+          </ul>
+          <div className="hidden overflow-x-auto rounded-card border border-line bg-white md:block">
+            <table className="w-full text-left text-sm">
+              <thead className="bg-cream text-xs uppercase tracking-wide text-ink-muted">
+                <tr><th className="px-4 py-2">SKU</th><th className="px-4 py-2">Product</th><th className="px-4 py-2 text-right">On hand</th><th className="px-4 py-2 text-right">Reserved</th><th className="px-4 py-2 text-right">Available</th><th className="px-4 py-2 text-right">Damaged</th><th className="px-4 py-2 text-right">Reorder at</th><th className="px-4 py-2">Status</th></tr>
+              </thead>
+              <tbody>
+                {pg.items.map((r) => (
+                  <tr key={r.sku} className="border-t border-line">
+                    <td className="px-4 py-2 font-mono text-xs">{r.sku}</td>
+                    <td className="px-4 py-2">{r.name}{r.label ? ` (${r.label})` : ''}</td>
+                    <td className="px-4 py-2 text-right tabular-nums">{r.onHand}</td>
+                    <td className="px-4 py-2 text-right tabular-nums">{r.reserved}</td>
+                    <td className="px-4 py-2 text-right tabular-nums">{r.available}</td>
+                    <td className="px-4 py-2 text-right tabular-nums">{r.damaged}</td>
+                    <td className="px-4 py-2 text-right tabular-nums">{r.reorderLevel}</td>
+                    <td className="px-4 py-2"><StatusBadge status={r.status} /></td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </>
       )}
       <Pager base={base} page={pg.page} pages={pg.pages} />
     </section>
@@ -346,19 +429,35 @@ async function CouponsView({ storeId, range, summary }: { storeId: string; range
       <div className="grid gap-2">
         <h2 className="font-display text-xl text-burgundy">Coupon usage</h2>
         {coupons.length === 0 ? <p className="text-sm text-ink-muted">No coupons redeemed in this period.</p> : (
-          <table className="w-full rounded-card border border-line bg-white text-sm">
-            <thead className="bg-cream text-xs uppercase tracking-wide text-ink-muted"><tr><th className="px-4 py-2 text-left">Code</th><th className="px-4 py-2 text-right">Redemptions</th><th className="px-4 py-2 text-right">Orders</th><th className="px-4 py-2 text-right">Discount given</th></tr></thead>
-            <tbody>
+          <>
+            <ul className="grid gap-3 md:hidden">
               {coupons.map((c) => (
-                <tr key={c.code} className="border-t border-line">
-                  <td className="px-4 py-2 font-mono">{c.code}</td>
-                  <td className="px-4 py-2 text-right">{c.redemptions}</td>
-                  <td className="px-4 py-2 text-right">{c.orders}</td>
-                  <td className="px-4 py-2 text-right">{rs(c.discountPaise)}</td>
-                </tr>
+                <li key={c.code} className="grid gap-2 rounded-card border border-line bg-white p-4 text-sm shadow-xs">
+                  <p className="font-mono font-semibold text-burgundy">{c.code}</p>
+                  <dl className="grid grid-cols-3 gap-2 border-t border-line pt-2 text-xs">
+                    <div><dt className="text-ink-muted">Redemptions</dt><dd className="font-medium tabular-nums">{c.redemptions}</dd></div>
+                    <div><dt className="text-ink-muted">Orders</dt><dd className="font-medium tabular-nums">{c.orders}</dd></div>
+                    <div><dt className="text-ink-muted">Discount</dt><dd className="font-semibold tabular-nums">{rs(c.discountPaise)}</dd></div>
+                  </dl>
+                </li>
               ))}
-            </tbody>
-          </table>
+            </ul>
+            <div className="hidden overflow-x-auto rounded-card border border-line bg-white md:block">
+              <table className="w-full text-sm">
+                <thead className="bg-cream text-xs uppercase tracking-wide text-ink-muted"><tr><th className="px-4 py-2 text-left">Code</th><th className="px-4 py-2 text-right">Redemptions</th><th className="px-4 py-2 text-right">Orders</th><th className="px-4 py-2 text-right">Discount given</th></tr></thead>
+                <tbody>
+                  {coupons.map((c) => (
+                    <tr key={c.code} className="border-t border-line">
+                      <td className="px-4 py-2 font-mono">{c.code}</td>
+                      <td className="px-4 py-2 text-right tabular-nums">{c.redemptions}</td>
+                      <td className="px-4 py-2 text-right tabular-nums">{c.orders}</td>
+                      <td className="px-4 py-2 text-right tabular-nums">{rs(c.discountPaise)}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </>
         )}
       </div>
     </section>

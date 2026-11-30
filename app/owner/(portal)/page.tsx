@@ -135,7 +135,7 @@ export default async function OwnerDashboard() {
   const showStockAlert = lowStock > 0 && held.has('inventory_management') && !hidden.has('inventory');
 
   return (
-    <div className="grid gap-6">
+    <div className="grid min-w-0 gap-6">
       <PageHeader
         eyebrow={`${greeting(now)} · ${new Intl.DateTimeFormat('en-IN', { day: 'numeric', month: 'long', year: 'numeric', timeZone: IST }).format(now)}`}
         title={owner.storeName}
@@ -294,18 +294,18 @@ export default async function OwnerDashboard() {
             ) : null}
 
             {quick.length > 0 ? (
-              <section aria-labelledby="quick-heading" className="grid gap-4 rounded-card border border-line bg-card p-5 shadow-rest">
+              <section aria-labelledby="quick-heading" className="grid min-w-0 gap-4 rounded-card border border-line bg-card p-5 shadow-rest">
                 <h2 id="quick-heading" className="font-display text-xl text-burgundy">Quick actions</h2>
-                <ul className="grid grid-cols-2 gap-2">
+                <ul className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
                   {quick.map((action) => (
-                    <li key={action.href}>
+                    <li key={action.href} className="min-w-0">
                       <Link
                         href={action.href}
-                        className="flex h-full items-center justify-between gap-2 rounded-control border border-line bg-cream/60 px-3 py-3 text-sm font-medium text-ink transition hover:border-burgundy hover:text-burgundy focus-visible:outline focus-visible:outline-2 focus-visible:outline-gold"
+                        className="flex h-full min-h-[48px] items-center justify-between gap-2 rounded-control border border-line bg-cream/60 px-3.5 py-3 text-sm font-medium text-ink transition hover:border-burgundy hover:text-burgundy focus-visible:outline focus-visible:outline-2 focus-visible:outline-gold"
                       >
-                        <span className="flex items-center gap-2">
+                        <span className="flex min-w-0 items-center gap-2.5">
                           <action.icon className="h-4 w-4 shrink-0 text-burgundy" aria-hidden />
-                          {action.label}
+                          <span className="truncate">{action.label}</span>
                         </span>
                         <ArrowRight className="h-4 w-4 shrink-0 text-ink-muted" aria-hidden />
                       </Link>
@@ -322,8 +322,28 @@ export default async function OwnerDashboard() {
                 <h2 id="recent-heading" className="font-display text-xl text-burgundy">Recent orders</h2>
                 <Link href="/owner/orders" className="text-sm font-semibold text-burgundy hover:underline">View all orders</Link>
               </div>
-              <div className="overflow-x-auto rounded-card border border-line bg-card shadow-rest">
-                <table className="w-full min-w-[640px] text-left text-sm">
+              {/* Mobile cards */}
+              <ul className="grid gap-3 md:hidden">
+                {recent.map((order) => (
+                  <li key={order.id} className="rounded-card border border-line bg-card p-4 shadow-xs">
+                    <div className="flex items-start justify-between gap-2">
+                      <div className="min-w-0">
+                        <p className="font-semibold text-burgundy">{order.order_number}</p>
+                        <p className="mt-0.5 text-sm text-ink">{order.customer_name}</p>
+                      </div>
+                      <span className="shrink-0 font-semibold tabular-nums text-ink">{formatINR(order.total_paise)}</span>
+                    </div>
+                    <div className="mt-3 flex flex-wrap items-center gap-2 border-t border-line pt-3">
+                      <PaymentPill status={order.payment_status} />
+                      <span className="text-xs text-ink-muted capitalize">{order.order_status.replace(/_/g, ' ').toLowerCase()}</span>
+                      <span className="ml-auto text-xs text-ink-muted">{new Intl.DateTimeFormat('en-IN', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit', timeZone: IST }).format(new Date(order.created_at))}</span>
+                    </div>
+                  </li>
+                ))}
+              </ul>
+              {/* Desktop table */}
+              <div className="hidden overflow-x-auto rounded-card border border-line bg-card shadow-rest md:block">
+                <table className="w-full text-left text-sm">
                   <thead className="border-b border-line bg-cream/60 text-xs uppercase tracking-wide text-ink-muted">
                     <tr>
                       <th scope="col" className="px-4 py-3 font-semibold">Order</th>
@@ -350,6 +370,9 @@ export default async function OwnerDashboard() {
                     ))}
                   </tbody>
                 </table>
+              </div>
+              <div className="flex justify-end">
+                <Link href="/owner/orders" className="rounded-control bg-burgundy px-4 py-2 text-sm font-semibold text-cream hover:bg-burgundy-deep">View all orders</Link>
               </div>
             </section>
           ) : null}
