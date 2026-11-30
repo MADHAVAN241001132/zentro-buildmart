@@ -52,7 +52,7 @@ export default async function PosInvoicePage({ params }: { params: Promise<{ ord
               {invoice ? (
                 <a href={`/owner/orders/${order.id}/invoice`} className={buttonClass('secondary')}>Download PDF invoice</a>
               ) : null}
-              <PrintButton />
+              <PrintButton orderId={order.id} />
             </div>
           }
         />

@@ -5,6 +5,7 @@ import { formatINR } from '@/lib/money';
 import { requireOwnerPermission } from '@/lib/services/owner';
 import { isFeatureEnabled } from '@/lib/services/entitlements';
 import { PdfExportTrigger } from '@/components/owner/pdf-export-trigger';
+import { InvoicePreviewTrigger } from '@/components/invoices/invoice-preview-modal';
 import { createSupabaseServerClient } from '@/lib/supabase/server';
 import { AdvanceOrderForm } from './advance-form';
 
@@ -106,7 +107,11 @@ export default async function OwnerOrdersPage({ searchParams }: { searchParams: 
                       <span className="text-ink-muted">—</span>
                     )}
                     {(row.payment_status === 'PAID' || row.payment_status === 'PARTIALLY_REFUNDED') && row.order_status !== 'CANCELLED' ? (
-                      <div className="mt-2">
+                      <div className="mt-2 flex flex-wrap items-center gap-3">
+                        <InvoicePreviewTrigger orderId={row.id} label="Invoice" compact />
+                        <a href={`/owner/orders/${row.id}/invoice`} className="text-xs font-semibold text-burgundy underline">
+                          PDF
+                        </a>
                         <Link href={`/owner/orders/${row.id}/refund`} className="text-xs font-semibold text-burgundy underline">
                           Refund
                         </Link>

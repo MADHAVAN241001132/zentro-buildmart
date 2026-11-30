@@ -1,11 +1,7 @@
 'use client';
 
-import { Button } from '@/components/ui/button';
+import { InvoicePreviewTrigger } from '@/components/invoices/invoice-preview-modal';
 
-export function PrintButton() {
-  return (
-    <Button type="button" variant="secondary" onClick={() => window.print()}>
-      Print invoice
-    </Button>
-  );
+export function PrintButton({ orderId }: { orderId: string }) {
+  return <InvoicePreviewTrigger orderId={orderId} label="Preview & Print Invoice" />;
 }

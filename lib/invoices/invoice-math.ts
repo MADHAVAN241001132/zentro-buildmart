@@ -120,3 +120,57 @@ export function formatQuantity(quantity: number): string {
 export function formatGstRate(rateBps: number): string {
   return `${Number((rateBps / 100).toFixed(2))}%`;
 }
+
+const ONES = [
+  '', 'One', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven', 'Eight', 'Nine',
+  'Ten', 'Eleven', 'Twelve', 'Thirteen', 'Fourteen', 'Fifteen', 'Sixteen', 'Seventeen', 'Eighteen', 'Nineteen',
+];
+const TENS = ['', '', 'Twenty', 'Thirty', 'Forty', 'Fifty', 'Sixty', 'Seventy', 'Eighty', 'Ninety'];
+
+function twoDigitsToWords(n: number): string {
+  if (n < 20) return ONES[n] ?? '';
+  const ten = Math.floor(n / 10);
+  const one = n % 10;
+  return one > 0 ? `${TENS[ten]} ${ONES[one]}` : (TENS[ten] ?? '');
+}
+
+function threeDigitsToWords(n: number): string {
+  const hundred = Math.floor(n / 100);
+  const rest = n % 100;
+  if (hundred > 0 && rest > 0) return `${ONES[hundred]} Hundred ${twoDigitsToWords(rest)}`;
+  if (hundred > 0) return `${ONES[hundred]} Hundred`;
+  return twoDigitsToWords(rest);
+}
+
+function integerToIndianWords(num: number): string {
+  if (num === 0) return 'Zero';
+  const parts: string[] = [];
+  const crore = Math.floor(num / 10000000);
+  const lakh = Math.floor((num % 10000000) / 100000);
+  const thousand = Math.floor((num % 100000) / 1000);
+  const remainder = num % 1000;
+  if (crore > 0) parts.push(`${integerToIndianWords(crore)} Crore`);
+  if (lakh > 0) parts.push(`${twoDigitsToWords(lakh)} Lakh`);
+  if (thousand > 0) parts.push(`${twoDigitsToWords(thousand)} Thousand`);
+  if (remainder > 0) parts.push(threeDigitsToWords(remainder));
+  return parts.join(' ').trim();
+}
+
+/** Converts integer paise to Indian currency words, e.g. "Rupees Twelve Thousand Five Hundred Only". */
+export function amountInWordsINR(paise: number): string {
+  if (!Number.isSafeInteger(paise)) return 'Rupees Zero Only';
+  const abs = Math.abs(paise);
+  const rupees = Math.floor(abs / 100);
+  const remPaise = abs % 100;
+  const prefix = paise < 0 ? 'Minus ' : '';
+  const rupeePart = `Rupees ${integerToIndianWords(rupees)}`;
+  if (remPaise > 0) {
+    return `${prefix}${rupeePart} and ${twoDigitsToWords(remPaise)} Paise Only`;
+  }
+  return `${prefix}${rupeePart} Only`;
+}
+
+/** Determines whether the document should be titled TAX INVOICE or BILL / RECEIPT. */
+export function isTaxInvoiceDocument(gstin: string | null | undefined, taxPaise: number): boolean {
+  return Boolean((gstin && gstin.trim().length > 0) || taxPaise > 0);
+}

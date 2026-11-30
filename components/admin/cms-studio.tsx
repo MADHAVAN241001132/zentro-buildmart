@@ -1,11 +1,12 @@
 'use client';
 
-import { useState, useTransition } from 'react';
+import { useEffect, useState, useTransition } from 'react';
 import { useRouter } from 'next/navigation';
 import {
   ArrowDown,
   ArrowUp,
   CheckCircle2,
+  ExternalLink,
   Eye,
   EyeOff,
   History,
@@ -191,6 +192,15 @@ export function CmsStudio({
     });
   };
 
+  useEffect(() => {
+    if (!previewViewport) return;
+    const timer = setTimeout(() => {
+      void pushLivePreviewState().catch(() => {});
+    }, 450);
+    return () => clearTimeout(timer);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [config, previewViewport]);
+
   const moveSection = (index: number, delta: -1 | 1) => {
     const next = [...config.sectionOrder];
     const targetIdx = index + delta;
@@ -354,29 +364,85 @@ export function CmsStudio({
 
   const previewWidthMap = { desktop: 1440, tablet: 768, mobile: 390 } as const;
   const previewModal = previewViewport ? (
-    <div className={`fixed inset-0 z-50 flex flex-col bg-black/75 backdrop-blur-xs ${previewFullscreen ? 'p-0' : 'p-2 sm:p-5'}`}>
-      <div className={`mx-auto flex w-full items-center justify-between bg-burgundy px-4 py-2.5 text-cream ${previewFullscreen ? 'max-w-none rounded-none' : 'max-w-[1520px] rounded-t-card'}`}>
+    <div
+      className={`fixed inset-0 z-50 flex flex-col bg-black/75 backdrop-blur-xs ${previewFullscreen ? 'p-0' : 'p-2 sm:p-5'}`}
+      role="dialog"
+      aria-modal="true"
+      aria-label="Live Landing Page Preview"
+    >
+      <div className={`mx-auto flex w-full flex-wrap items-center justify-between gap-2 bg-burgundy px-4 py-2.5 text-cream ${previewFullscreen ? 'max-w-none rounded-none' : 'max-w-[1520px] rounded-t-card'}`}>
         <div className="flex flex-wrap items-center gap-2 text-sm font-semibold">
           <span>Live Landing Preview</span>
-          <span className="rounded-full bg-white/15 px-2 py-0.5 text-[11px] font-medium text-gold">
+          <span className="rounded-full bg-white/15 px-2.5 py-0.5 text-[11px] font-medium text-gold">
             {previewViewport.toUpperCase()} · {previewWidthMap[previewViewport]}px
           </span>
-          <div className="ml-2 flex gap-1">
-            {(['desktop', 'tablet', 'mobile'] as const).map((vp) => (
+          <div className="ml-1 flex flex-wrap gap-1">
+            {(
+              [
+                ['desktop', 'Desktop', Monitor],
+                ['tablet', 'Tablet', Tablet],
+                ['mobile', 'Mobile', Smartphone],
+              ] as const
+            ).map(([vp, label, Icon]) => (
               <button
                 key={vp}
                 type="button"
                 onClick={() => setPreviewViewport(vp)}
-                className={`rounded-control px-2.5 py-1 text-xs capitalize ${
-                  previewViewport === vp ? 'bg-gold text-burgundy-deep font-bold' : 'bg-white/10 text-cream hover:bg-white/20'
+                className={`inline-flex items-center gap-1 rounded-control px-2.5 py-1 text-xs ${
+                  previewViewport === vp ? 'bg-gold font-bold text-burgundy-deep' : 'bg-white/10 text-cream hover:bg-white/20'
                 }`}
               >
-                {vp} ({previewWidthMap[vp]}px)
+                <Icon className="h-3.5 w-3.5" />
+                <span>{label}</span>
+                <span className="hidden opacity-75 md:inline">({previewWidthMap[vp]}px)</span>
               </button>
             ))}
           </div>
         </div>
-        <div className="flex items-center gap-1.5">
+        <div className="flex flex-wrap items-center gap-1.5">
+          <button
+            type="button"
+            disabled={pending}
+            onClick={() => runAction(() => saveCmsDraftAction(config))}
+            className="inline-flex items-center gap-1 rounded-control bg-white/10 px-2.5 py-1.5 text-xs font-semibold hover:bg-white/20 disabled:opacity-50"
+          >
+            <Save className="h-3.5 w-3.5" />
+            <span className="hidden lg:inline">Save Draft</span>
+          </button>
+          <button
+            type="button"
+            disabled={pending}
+            onClick={() => runAction(() => publishCmsAction(config))}
+            className="inline-flex items-center gap-1 rounded-control bg-gold px-2.5 py-1.5 text-xs font-bold text-burgundy-deep hover:brightness-110 disabled:opacity-50"
+          >
+            <CheckCircle2 className="h-3.5 w-3.5" />
+            <span className="hidden lg:inline">Publish Changes</span>
+          </button>
+          <button
+            type="button"
+            disabled={pending}
+            onClick={() =>
+              runAction(async () => {
+                const res = await discardCmsDraftAction();
+                if (res.ok) setConfig(initialState.published);
+                return res;
+              })
+            }
+            className="inline-flex items-center gap-1 rounded-control bg-white/10 px-2.5 py-1.5 text-xs font-semibold hover:bg-white/20 disabled:opacity-50"
+          >
+            <RotateCcw className="h-3.5 w-3.5" />
+            <span className="hidden xl:inline">Discard</span>
+          </button>
+          <a
+            href={`/?preview=cms&live=1&v=${previewNonce}`}
+            target="_blank"
+            rel="noopener noreferrer"
+            title="Open Preview in New Tab"
+            className="inline-flex items-center gap-1 rounded-control bg-white/10 px-2.5 py-1.5 text-xs font-semibold hover:bg-white/20"
+          >
+            <ExternalLink className="h-3.5 w-3.5" />
+            <span className="hidden sm:inline">New Tab</span>
+          </a>
           <button
             type="button"
             disabled={pending}
@@ -410,12 +476,12 @@ export function CmsStudio({
           </button>
         </div>
       </div>
-      <div className={`mx-auto flex flex-1 w-full justify-center overflow-auto bg-neutral-900 p-3 sm:p-4 ${previewFullscreen ? 'max-w-none rounded-none' : 'max-w-[1520px] rounded-b-card'}`}>
+      <div className={`mx-auto flex flex-1 w-full items-start justify-center overflow-auto bg-neutral-900 p-3 sm:p-4 ${previewFullscreen ? 'max-w-none rounded-none' : 'max-w-[1520px] rounded-b-card'}`}>
         <div
           className="h-full shrink-0 overflow-hidden rounded-lg border border-gold/40 bg-white shadow-2xl transition-all duration-200"
           style={{
             width: `${previewWidthMap[previewViewport]}px`,
-            maxWidth: '100%',
+            minWidth: `${previewWidthMap[previewViewport]}px`,
             minHeight: '72vh',
           }}
         >
@@ -428,7 +494,7 @@ export function CmsStudio({
               height: '100%',
               minHeight: '72vh',
             }}
-            className="border-0 bg-white"
+            className="block border-0 bg-white"
           />
         </div>
       </div>

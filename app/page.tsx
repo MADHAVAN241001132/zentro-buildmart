@@ -94,7 +94,7 @@ export default async function PlatformHome({
   const sectionMap: Record<CmsSectionId, React.ReactNode> = {
     hero: <MarketingHero cms={cms} />,
     valueStrip: <MarketingValueStrip />,
-    about: <MarketingAbout />,
+    about: <MarketingAbout cms={cms} />,
     problemsSolutions: <MarketingProblemsSolutions />,
     howItWorks: <MarketingHowItWorks />,
     threeExperiences: <MarketingThreeExperiences />,
@@ -108,9 +108,9 @@ export default async function PlatformHome({
     onboarding: <MarketingOnboarding />,
     pricing: <MarketingPricingSolutions plans={activePlans} />,
     faq: <MarketingFaq cms={cms} />,
-    finalCta: <MarketingFinalCta />,
-    contact: <MarketingContactSection />,
-    enquiry: <MarketingEnquiryForm plans={activePlans} />,
+    finalCta: <MarketingFinalCta cms={cms} />,
+    contact: <MarketingContactSection cms={cms} />,
+    enquiry: <MarketingEnquiryForm plans={activePlans} previewMode={isDraftPreview} />,
   };
 
   return (

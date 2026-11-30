@@ -92,12 +92,13 @@ export function StorefrontPreviewModal({
     params.set('paletteId', paletteId);
     if (storeSlug) params.set('storeSlug', storeSlug);
     if (storeName) params.set('storeName', storeName);
+    if (storeLogoUrl) params.set('storeLogoUrl', storeLogoUrl);
     if (customColors && Object.keys(customColors).length > 0) {
       params.set('customColors', JSON.stringify(customColors));
     }
     params.set('v', String(refreshNonce));
     return `/preview/storefront?${params.toString()}`;
-  }, [templateId, paletteId, storeSlug, storeName, customColors, refreshNonce]);
+  }, [templateId, paletteId, storeSlug, storeName, storeLogoUrl, customColors, refreshNonce]);
 
   if (!open) return null;
 
@@ -217,14 +218,14 @@ export function StorefrontPreviewModal({
           {surface === 'guest' ? (
             <div
               className="h-full shrink-0 overflow-hidden rounded-card border border-line bg-white shadow-2xl transition-all duration-200"
-              style={{ width: `${targetWidth}px`, maxWidth: '100%', minWidth: device === 'mobile' ? '390px' : undefined }}
+              style={{ width: `${targetWidth}px`, minWidth: `${targetWidth}px`, minHeight: '640px' }}
             >
               <iframe
                 key={iframeSrc}
                 title={`Guest Storefront Preview (${device})`}
                 src={iframeSrc}
-                className="h-full w-full border-0 bg-white"
-                style={{ width: `${targetWidth}px` }}
+                className="block h-full w-full border-0 bg-white"
+                style={{ width: `${targetWidth}px`, minHeight: '640px' }}
               />
             </div>
           ) : (

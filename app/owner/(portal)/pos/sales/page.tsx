@@ -6,6 +6,7 @@ import { StatusBadge } from '@/components/ui/status-badge';
 import { formatINR } from '@/lib/money';
 import { requireOwnerPermission } from '@/lib/services/owner';
 import { createSupabaseServerClient } from '@/lib/supabase/server';
+import { InvoicePreviewTrigger } from '@/components/invoices/invoice-preview-modal';
 
 export const dynamic = 'force-dynamic';
 
@@ -53,6 +54,7 @@ export default async function PosSalesPage() {
                 <th className="px-4 py-3">Status</th>
                 <th className="px-4 py-3 text-right">Total</th>
                 <th className="px-4 py-3">When</th>
+                <th className="px-4 py-3 text-right">Invoice</th>
               </tr>
             </thead>
             <tbody>
@@ -69,6 +71,13 @@ export default async function PosSalesPage() {
                   <td className="px-4 py-3"><StatusBadge status={sale.order_status} /></td>
                   <td className="px-4 py-3 text-right">{formatINR(sale.total_paise)}</td>
                   <td className="px-4 py-3 text-ink-muted">{new Date(sale.created_at).toLocaleString('en-IN')}</td>
+                  <td className="px-4 py-3 text-right">
+                    {sale.payment_status === 'PAID' || sale.payment_status === 'PARTIALLY_REFUNDED' ? (
+                      <InvoicePreviewTrigger orderId={sale.id} label="Print / PDF" compact />
+                    ) : (
+                      <span className="text-xs text-ink-muted">—</span>
+                    )}
+                  </td>
                 </tr>
               ))}
             </tbody>

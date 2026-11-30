@@ -4,6 +4,7 @@ import { ConfirmSubmit } from '@/components/owner/confirm-submit';
 import { createSupabaseServerClient } from '@/lib/supabase/server';
 import { setOwnerActiveAction } from './actions';
 import { OwnerForm } from './owner-form';
+import { PermanentOwnerDeleteButton } from '@/components/admin/permanent-owner-delete-button';
 
 export const dynamic = 'force-dynamic';
 
@@ -62,6 +63,10 @@ export default async function OwnersPage() {
                             <ConfirmSubmit message="Reactivate this account?">Reactivate</ConfirmSubmit>
                           )}
                         </form>
+                        <PermanentOwnerDeleteButton
+                          profileId={l.profile_id as string}
+                          ownerName={(profile as { full_name?: string } | null)?.full_name ?? 'Unnamed'}
+                        />
                       </td>
                     </tr>
                   );

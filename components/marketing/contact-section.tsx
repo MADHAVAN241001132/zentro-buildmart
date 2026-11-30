@@ -1,7 +1,11 @@
 import Link from 'next/link';
 import { Phone, Mail, ArrowRight, Headphones } from 'lucide-react';
+import type { PlatformCmsConfig } from '@/lib/cms/landing-cms';
 
-export function MarketingContactSection() {
+export function MarketingContactSection({ cms }: { cms?: PlatformCmsConfig }) {
+  const contact = cms?.sections.contact;
+  const phone = contact?.phone || cms?.branding.contactPhone || '+91 63813 37271';
+  const email = contact?.email || cms?.branding.contactEmail || 'zentronetworks@gmail.com';
   return (
     <section id="contact-us" className="border-t border-[#E6D5C3] bg-[#FFFAF4] py-20 text-[#3B2529]">
       <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
@@ -11,16 +15,16 @@ export function MarketingContactSection() {
             <span>CONTACT US</span>
           </div>
           <h2 className="mt-4 font-display text-3xl font-bold tracking-tight text-[#6A0D2A] sm:text-4xl">
-            Speak Directly With ZENTRO Networks
+            {contact?.heading || 'Speak Directly With ZENTRO Networks'}
           </h2>
           <p className="mt-3 text-sm leading-relaxed text-[#806C65] sm:text-base">
-            Have questions about onboarding your showroom, pricing, or custom integrations? Reach our team directly by phone or email.
+            {contact?.description || 'Have questions about onboarding your showroom, pricing, or custom integrations? Reach our team directly by phone or email.'}
           </p>
         </div>
 
         <div className="mt-12 grid gap-6 md:grid-cols-3">
           <a
-            href="tel:+916381337271"
+            href={`tel:${phone.replace(/[^+\d]/g, '')}`}
             className="group flex flex-col justify-between rounded-2xl border border-[#E6D5C3] bg-[#FFF4E6] p-7 shadow-sm transition hover:border-[#C9A45C] hover:shadow-md"
           >
             <div>
@@ -30,7 +34,7 @@ export function MarketingContactSection() {
               <h3 className="mt-5 font-display text-xl font-bold text-[#6A0D2A]">Call Us</h3>
               <p className="mt-1 text-xs text-[#806C65]">Direct sales & showroom onboarding support</p>
               <p className="mt-4 text-lg font-bold tracking-tight text-[#3B2529] group-hover:text-[#6A0D2A]">
-                +91 63813 37271
+                {phone}
               </p>
             </div>
             <span className="mt-5 inline-flex items-center gap-1.5 text-xs font-bold text-[#6A0D2A]">
@@ -40,7 +44,7 @@ export function MarketingContactSection() {
           </a>
 
           <a
-            href="mailto:zentronetworks@gmail.com"
+            href={`mailto:${email}`}
             className="group flex flex-col justify-between rounded-2xl border border-[#E6D5C3] bg-[#FFF4E6] p-7 shadow-sm transition hover:border-[#C9A45C] hover:shadow-md"
           >
             <div>
@@ -50,7 +54,7 @@ export function MarketingContactSection() {
               <h3 className="mt-5 font-display text-xl font-bold text-[#6A0D2A]">Email Us</h3>
               <p className="mt-1 text-xs text-[#806C65]">Product enquiries, partnerships & support</p>
               <p className="mt-4 break-all text-base font-bold text-[#3B2529] group-hover:text-[#6A0D2A] sm:text-lg">
-                zentronetworks@gmail.com
+                {email}
               </p>
             </div>
             <span className="mt-5 inline-flex items-center gap-1.5 text-xs font-bold text-[#6A0D2A]">

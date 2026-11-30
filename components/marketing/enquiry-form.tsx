@@ -56,9 +56,23 @@ const FEATURES_LIST = [
   'Multi-Store Network Architecture',
 ];
 
-export function MarketingEnquiryForm({ plans = [] }: { plans?: PublicSubscriptionPlan[] }) {
+export function MarketingEnquiryForm({
+  plans = [],
+  previewMode = false,
+}: {
+  plans?: PublicSubscriptionPlan[];
+  previewMode?: boolean;
+}) {
+  const [previewBlockedMsg, setPreviewBlockedMsg] = useState<string | null>(null);
+  const safeAction = async (prev: EnquiryFormState, fd: FormData): Promise<EnquiryFormState> => {
+    if (previewMode) {
+      setPreviewBlockedMsg('Preview mode: Demo requests and emails are disabled.');
+      return { ok: false, message: 'Preview mode: Demo requests are disabled.' };
+    }
+    return submitBusinessEnquiryAction(prev, fd);
+  };
   const [state, formAction, isPending] = useActionState(
-    submitBusinessEnquiryAction,
+    safeAction,
     INITIAL_STATE
   );
 

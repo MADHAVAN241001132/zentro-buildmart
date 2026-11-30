@@ -24,7 +24,7 @@ import {
 
 export const dynamic = 'force-dynamic';
 
-function buildOnboardingSampleData(storeName: string): {
+function buildOnboardingSampleData(storeName: string, storeLogoUrl?: string): {
   store: StoreInfo;
   categories: CategoryInfo[];
   featured: ProductSummary[];
@@ -42,7 +42,7 @@ function buildOnboardingSampleData(storeName: string): {
     phone: '+91 98765 43210',
     gstin: '33AAAAA0000A1Z5',
     brandColour: '#6A0D2A',
-    logoUrl: '/images/zentro-logo.png',
+    logoUrl: storeLogoUrl && storeLogoUrl.trim() ? storeLogoUrl.trim() : '/images/zentro-logo.png',
     bannerUrl: '/images/showroom-hero.webp',
     tagline: 'Tiles · Sanitaryware · Bathroom Fittings · Doors',
     paymentSettings: {
@@ -133,6 +133,7 @@ export default async function StorefrontPreviewPage({
     customColors?: string;
     storeSlug?: string;
     storeName?: string;
+    storeLogoUrl?: string;
   }>;
 }) {
   const [admin, owner, sp, templates] = await Promise.all([
@@ -195,7 +196,7 @@ export default async function StorefrontPreviewPage({
   }
 
   if (!store) {
-    const sample = buildOnboardingSampleData(sp.storeName ?? '');
+    const sample = buildOnboardingSampleData(sp.storeName ?? '', sp.storeLogoUrl);
     store = sample.store;
     categories = sample.categories;
     featured = sample.featured;

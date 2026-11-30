@@ -14,6 +14,7 @@ import { getStoreAppearance, getStoreAppearanceHistory, listGlobalTemplates } fr
 import { istDate } from '@/lib/entitlements/rules';
 import { StoreForm } from '../store-form';
 import { StorefrontStudioEditor } from '@/components/studio/storefront-studio-editor';
+import { PermanentStoreDeletePanel } from '@/components/admin/permanent-store-delete-panel';
 import {
   adminDiscardStoreAppearanceDraftAction,
   adminPublishStoreAppearanceAction,
@@ -236,6 +237,8 @@ export default async function StoreDetailPage({
         <h2 className="font-display text-2xl text-burgundy">Store-Specific Add-ons</h2>
         <StoreAddonsManager storeId={id} addons={snapshot?.allAddons ?? []} todayIst={todayIst} />
       </section>
+
+      <PermanentStoreDeletePanel storeId={id} storeName={store.name as string} />
     </div>
   );
 }

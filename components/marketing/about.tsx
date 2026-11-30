@@ -1,6 +1,8 @@
 import { Store, ArrowRight, Smartphone, Sparkles, CheckCircle2 } from 'lucide-react';
+import type { PlatformCmsConfig } from '@/lib/cms/landing-cms';
 
-export function MarketingAbout() {
+export function MarketingAbout({ cms }: { cms?: PlatformCmsConfig }) {
+  const about = cms?.sections.about;
   return (
     <section id="about" className="bg-[#FFF4E6] py-24 text-[#3B2529]">
       <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
@@ -13,7 +15,7 @@ export function MarketingAbout() {
           </div>
 
           <h2 className="mt-4 font-display text-3xl sm:text-4xl lg:text-5xl font-bold tracking-tight text-[#6A0D2A]">
-            Traditional Retail. Intelligent Technology.
+            {about?.heading || 'Traditional Retail. Intelligent Technology.'}
           </h2>
         </div>
 
@@ -22,14 +24,20 @@ export function MarketingAbout() {
           
           {/* Left: Narrative */}
           <div className="lg:col-span-7 flex flex-col gap-5 text-sm sm:text-base leading-relaxed text-[#3B2529]/85">
-            <p>
-              The way customers shop is evolving. They expect convenience, transparency, instant access to product information and a smooth purchasing experience.
-            </p>
-            <p>
-              Traditional construction material showrooms often rely on manual product explanations, physical catalogues, repeated price enquiries and time-consuming purchase processes.
-            </p>
+            {about?.description ? (
+              <p>{about.description}</p>
+            ) : (
+              <>
+                <p>
+                  The way customers shop is evolving. They expect convenience, transparency, instant access to product information and a smooth purchasing experience.
+                </p>
+                <p>
+                  Traditional construction material showrooms often rely on manual product explanations, physical catalogues, repeated price enquiries and time-consuming purchase processes.
+                </p>
+              </>
+            )}
             <p className="font-semibold text-[#6A0D2A]">
-              ZENTRO BuildMart bridges the gap between physical showrooms and modern digital commerce.
+              {about?.supportingText || 'ZENTRO BuildMart bridges the gap between physical showrooms and modern digital commerce.'}
             </p>
             <p>
               By combining QR-based product discovery, digital catalogues, smart product comparison, centralized inventory management, streamlined payments and business administration, BuildMart helps retailers deliver a more connected and efficient shopping experience.
